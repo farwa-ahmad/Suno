@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1320">
+  <title>Browser test line | Suno</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { background: radial-gradient(120% 60% at 50% 0%, #1b2c48 0%, var(--night) 60%); color: #fff; min-height: 100vh; }
+    .line { max-width: 440px; margin: 0 auto; padding: 2rem 1.25rem; text-align: center; }
+    .line h1 { font-size: 1.4rem; margin-top: 1rem; }
+    .line p { color: rgba(255, 255, 255, 0.7); font-size: 0.95rem; }
+    .panel { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--glass-line); border-radius: var(--r-lg); padding: 1.25rem; margin-top: 1.5rem; }
+    .panel .btn { margin-top: 0.75rem; }
+    .accept { background: var(--assistant); border-color: var(--assistant); color: var(--night); }
+    .ringing .ring { border-color: var(--assistant); animation: pulse 1.6s ease-out infinite; }
+    .ringing .ring.r2 { animation-delay: 0.8s; }
+    .meter { height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; overflow: hidden; margin: 1rem 0 0.4rem; }
+    .meter > div { height: 100%; width: 0; background: var(--assistant); transition: width 0.1s; }
+    .controls { display: flex; gap: 0.75rem; justify-content: center; margin-top: 1.25rem; }
+    .round { width: 64px; height: 64px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(255, 255, 255, 0.12); }
+    .round.hang { background: var(--red); }
+    .round[aria-pressed="true"] { background: #fff; color: var(--night); }
+    #line-error { color: #ffb4ab; }
+  </style>
+</head>
+<body>
+  <main class="line">
+    <h1>Browser test line</h1>
+    <p>Play the rider or the receptionist from a second phone or laptop. Use headphones so the assistant doesn't hear itself.</p>
+
+    <section class="panel" id="idle">
+      <p>Test an incoming call: your assistant answers for the deaf user, and their app shows the call as text.</p>
+      <button class="btn primary block" id="call-user" type="button">Call the user</button>
+    </section>
+
+    <section class="panel ringing hidden" id="ringing" role="alertdialog" aria-labelledby="ring-title">
+      <div class="avatar-wrap"><span class="ring"></span><span class="ring r2"></span><div class="avatar" id="ring-avatar"></div></div>
+      <h2 id="ring-title" style="font-size:1.2rem">Suno is calling</h2>
+      <p id="ring-detail">The assistant is calling this test line.</p>
+      <button class="btn block accept" id="answer" type="button">Answer</button>
+    </section>
+
+    <section class="panel hidden" id="oncall">
+      <div class="avatar-wrap"><div class="avatar" id="call-avatar"></div></div>
+      <p id="line-status" aria-live="polite" style="color:#fff;font-weight:600">Connecting…</p>
+      <div class="meter" aria-hidden="true"><div id="mic-level"></div></div>
+      <p class="small">Your microphone. Speak Urdu or English, as on a normal call.</p>
+      <div class="controls">
+        <button class="round" id="mute" type="button" aria-pressed="false" aria-label="Mute">Mute</button>
+        <button class="round hang" id="end" type="button" aria-label="Hang up"></button>
+      </div>
+    </section>
+
+    <p class="small" id="line-error" role="alert"></p>
+  </main>
+
+  <dialog id="passcode-dialog">
+    <form method="dialog">
+      <h2 style="color:var(--ink)">Enter the app passcode</h2>
+      <div class="field"><label for="passcode-input">Passcode</label><input id="passcode-input" type="password" required style="color:var(--ink)"></div>
+      <button class="btn primary block" type="submit">Unlock</button>
+    </form>
+  </dialog>
+
+  <script src="common.js"></script>
+  <script src="line.js"></script>
+</body>
+</html>

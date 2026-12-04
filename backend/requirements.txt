@@ -1,0 +1,8 @@
+fastapi==0.165.1
+uvicorn[standard]==0.54.0
+google-genai==3.7.0
+google-cloud-firestore==2.34.2
+twilio==9.14.0
+audioop-lts==0.2.2; python_version >= "3.13"
+tzdata
+firebase-admin>=6.5

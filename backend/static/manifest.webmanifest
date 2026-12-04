@@ -1,0 +1,12 @@
+{
+  "name": "Suno",
+  "short_name": "Suno",
+  "description": "An Urdu-speaking phone assistant for deaf users.",
+  "start_url": "/classic/",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#0b1320",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
