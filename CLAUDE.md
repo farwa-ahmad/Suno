@@ -17,7 +17,7 @@ Owner: Farwa (full-stack engineer, Pakistan). Built for the **"Agents of Change"
 
 - Brief: rebuild an existing way of doing something with AI agents at the core; web or mobile; Pakistan problems have their own award; Google Cloud credits are compulsory, with proof of redemption and use; teams of 1 to 4.
 - Criteria: Idea and uniqueness, End-to-end functionality, UI/UX, Shippability (deployed, working DB/backend), Use of agents (single, multi-agent, multimodal).
-- The credits expired at 11 pm PKT on 4 Dec 2026. After that the project runs on Farwa's own billing (card or $300 free trial). Proof screenshots: Vertex AI API traffic, Cloud Run metrics, Firestore data, Billing report (lags up to a day).
+- The credits were extended to midnight PKT on 4 Dec 2026 (first announced as 11 pm). After that the project runs on Farwa's own billing (card or $300 free trial). Proof screenshots: Vertex AI API traffic, Cloud Run metrics, Firestore data, Billing report (lags up to a day).
 
 ### Product requirements (agreed with Farwa, do not drop)
 
