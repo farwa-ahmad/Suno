@@ -18,6 +18,12 @@ const KEYPAD_KEYS = [
   { digit: '#', letters: '' },
 ];
 
+/** A phone number as typed, pasted or tapped: digits, with an optional + at the start (no letters, * or #). */
+function cleanNumber(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 15); // E.164 numbers have at most 15 digits
+  return (value.trim().startsWith('+') ? '+' : '') + digits;
+}
+
 export function DialerScreen() {
   const {
     dialNumber,
@@ -49,7 +55,7 @@ export function DialerScreen() {
   );
 
   const appendDigit = (d: string) => {
-    setDialNumber(dialNumber + d);
+    setDialNumber(cleanNumber(dialNumber + d));
   };
 
   const backspace = () => {
@@ -152,7 +158,9 @@ export function DialerScreen() {
                 type="tel"
                 dir="ltr"
                 value={dialNumber}
-                onChange={(e) => setDialNumber(e.target.value)}
+                onChange={(e) => setDialNumber(cleanNumber(e.target.value))}
+                inputMode="tel"
+                autoComplete="tel"
                 aria-label="Phone number"
                 className="w-full border-0 bg-transparent p-0 font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums focus:ring-0 focus:outline-none"
               />
