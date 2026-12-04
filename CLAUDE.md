@@ -17,7 +17,7 @@ Owner: Farwa (full-stack engineer, Pakistan). Built for the **"Agents of Change"
 
 - Brief: rebuild an existing way of doing something with AI agents at the core; web or mobile; Pakistan problems have their own award; Google Cloud credits are compulsory, with proof of redemption and use; teams of 1 to 4.
 - Criteria: Idea and uniqueness, End-to-end functionality, UI/UX, Shippability (deployed, working DB/backend), Use of agents (single, multi-agent, multimodal).
-- The credits were extended to midnight PKT on 4 Dec 2026 (first announced as 11 pm). After that the project runs on Farwa's own billing (card or $300 free trial). Proof screenshots: Vertex AI API traffic, Cloud Run metrics, Firestore data, Billing report (lags up to a day).
+- The deadline was extended to 10 am PKT on 5 Dec 2026 (it had been midnight on 4 Dec, first announced as 11 pm). After the credits end the project runs on Farwa's own billing (card or $300 free trial). Proof screenshots: Vertex AI API traffic, Cloud Run metrics, Firestore data, Billing report (lags up to a day).
 
 ### Product requirements (agreed with Farwa, do not drop)
 
@@ -66,7 +66,8 @@ backend/           FastAPI backend (Python 3.13)
   app/agents/intake.py    free text -> structured booking request
   app/agents/policy.py    deterministic approval gate (time window, budget)
   app/agents/verifier.py  re-reads the transcript after the call, checks claims
-  app/agents/captions.py  English + Urdu-script captions per line
+  app/agents/captions.py  per finished line: spoken language, the line as spoken, Roman Urdu, English, Urdu script
+  app/script.py           rewrites Hindi-script speech transcription in Urdu script
   app/practice.py         practice calls: Gemini plays the other person (demo scenarios)
   app/simulator.py        scripted rehearsal calls (tests, no keys needed)
   static/          the older plain-JS UI, served at /classic (includes the browser test line)
@@ -115,7 +116,7 @@ Auth: `Authorization: Bearer <idToken>` (or `?auth=` for EventSource). Public: `
 
 - `status` {status: dialing\|ringing\|connected\|ended\|failed\|busy\|no-answer\|canceled, detail}
 - `transcript` {role: caller\|agent\|user, turn_id, text, final}
-- `caption` {role, turn_id, en, ur}: English + Urdu-script caption of a finished line
+- `caption` {role, turn_id, lang: ur|en, original, roman, en, ur}: a finished line as spoken (Urdu in Urdu script), in Roman letters, in English and in Urdu script
 - `relay` {message_en, message_ur, urgent}: the agent tells the user something
 - `question` {question_id, kind: question\|approval, card{type: choice\|multi_select\|form\|disclosure\|confirm, title, badge, description, options[{label, detail}], fields[{id, label, type: text\|number\|date\|time, placeholder}], detail, offer{what, when, where, price}, urgent}, question, question_ur, their_words, options[], answer_type: choice\|text, timeout}. The agent designs `card` through its `ask_user` tool; the approval gate builds a `confirm` card from `propose_booking`.
 - `question_resolved` {question_id, answered_by, answer, declined}
@@ -156,16 +157,17 @@ Pakistani numbers only (`ALLOWED_PREFIXES=+92`, or an exact list in `ALLOWED_DES
 - `src/lib/api.ts`: signs in (Firebase anonymous, or a local dev account), adds the ID token to every request, builds event-stream URLs.
 - `src/context/SunoContext.tsx`: typed numbers place real calls (`POST /api/calls/start`, then the call's SSE stream drives the transcript, captions, cards, status and outcome); seeded contacts and scenario chips stay practice calls (`/api/call/turn`); real incoming calls arrive on `/api/events` and open the incoming screen; "Answer with Suno" = assisted relay (take over), "Let AI handle it" = autonomous agent, "Decline" hangs up; the account's profile (name, phone, memory chips, preferences, contacts, ask-before flags, settings) is loaded on sign-in and saved on change; history merges real records from `/api/records`; "Delete all data" calls `DELETE /api/data`.
 - `src/lib/cards.ts` + `DynamicInteractionCard.tsx`: the agent's generated cards (choice, multi_select, form, disclosure, confirm) render in the existing card designs; answers go back as `{answer | values | declined}`.
+- Captions keep the language each line was spoken in (Urdu never in Hindi script). Settings > Voice > "Caption script": Roman Urdu (default) shows `roman`; "Urdu + English" shows Urdu script with the English helper line. Saved transcripts (`/api/records`) keep `text` (as spoken) and `textRoman`.
 - PWA: `public/manifest.webmanifest`, `public/sw.js` (app shell cache; API never cached), icons in `public/icons/`, registered in `src/main.tsx`.
 
-## Status (4 Dec 2026, 10:40 pm PKT)
+## Status (5 Dec 2026, 12:40 am PKT)
 
-- **Live:** https://suno-613851186351.us-central1.run.app (Cloud Run service `suno`, project `gdp-event-5emlrc`, us-central1). The Twilio number's "A call comes in" webhook points at `/twilio/incoming` there.
-- Verified on the deployment: the app loads in a browser with no console errors; Firebase anonymous sign-in; per-user profile saved to and read from Firestore; 401 without sign-in; a practice call on Vertex AI Gemini; PWA manifest and service worker served.
-- Gemini setup: text models (captions, intake, verifier, practice) run on Vertex AI in the `global` location (the 3.8 models return 404 in us-central1 for this project). The voice agent uses the Gemini API key (`LIVE_USE_VERTEXAI=false`), where `gemini-3.8-live` is listed; set it to true to try Vertex.
-- Not yet tested: a real phone call through the new UI (needs Farwa's phone). The short `suno-calls.cloud.run` address wasn't granted (Google asked for domain verification), so `CUSTOM_URL` is empty.
-- Gotchas found while deploying: FastAPI 0.165's built-in OpenTelemetry hooks broke every request in the container (turned off in `main.py`); IAM grants can hit "concurrent policy changes" right after Firestore is created (deploy.sh retries); never edit `deploy.sh` while it runs.
-- Backend: 78 tests pass. Frontend: `npx tsc --noEmit` clean, `npm run build` OK.
+- **Live:** https://suno-613851186351.us-central1.run.app (Cloud Run service `suno`, project `gdp-event-5emlrc`, us-central1), deployed from branch `connect-backend`. Pull request #1 (`connect-backend` into `main`) is open with no conflicts; main's Urdu translations are merged in. The Twilio number's "A call comes in" webhook points at `/twilio/incoming` there.
+- Verified on the deployment: the app loads with no console errors; Firebase anonymous sign-in; per-user profile in Firestore; 401 without sign-in; practice calls on Vertex AI Gemini; PWA files served; Twilio webhooks answer (403 to unsigned requests). Farwa placed real outgoing calls with the voice agent speaking; her feedback led to the Urdu-script and caption-script changes.
+- Gemini setup: text models (captions, intake, verifier, practice) run on Vertex AI in the `global` location (the 3.8 models return 404 in us-central1 for this project). The voice agent uses the Gemini API key (`LIVE_USE_VERTEXAI=false`) on API version `v1beta`, pinned in code: `gemini-3.8-live` is only listed on v1beta, and the SDK's default, v1, answers 404.
+- Not yet tested: an incoming call since the fixes; Roman captions on a real call. The short `suno-calls.cloud.run` address wasn't granted (Google asked for domain verification), so `CUSTOM_URL` is empty.
+- Gotchas: FastAPI 0.165's built-in OpenTelemetry hooks broke every request in the container (turned off in `main.py`); the image needs `python-multipart` for Twilio's form posts (a dev machine may have it anyway); the voice client must pass `vertexai=False` (otherwise the SDK reads `GOOGLE_GENAI_USE_VERTEXAI=true` and sends the key to Vertex: WebSocket 1007) and `api_version="v1beta"`; `deploy.sh` uses `--set-env-vars`, so env vars added in the console are dropped on the next deploy; IAM grants can hit "concurrent policy changes" right after Firestore is created (deploy.sh retries); never edit `deploy.sh` while it runs; tokens from `gcloud auth print-access-token` last an hour; the Claude sandbox can't open WebSockets, so the voice agent can't be tested from there.
+- Backend: 83 tests pass. Frontend: `npx tsc --noEmit` clean, `npm run build` OK.
 
 ## Costs (approx.)
 
