@@ -235,6 +235,7 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCo
       const text = String(ev.text ?? '');
       // The backend writes Urdu in Urdu script; such a caller line leads in Urdu, as it was spoken.
       const spokenUrdu = speaker === 'caller' && /[\u0600-\u06FF]/.test(text);
+      const finalAt = ev.final ? existing?.finalAt ?? Date.now() : existing?.finalAt;
       const speakerLabel =
         speaker === 'caller'
           ? `${prev.contactName} · ${stamp}`
@@ -246,8 +247,8 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCo
         lastHeardQuote: speaker === 'caller' && text ? `"${text}"` : prev.lastHeardQuote,
         transcript: upsertEntries(prev.transcript, [
           spokenUrdu
-            ? { id, speaker, speakerLabel, timestamp: stamp, spokenLang: 'ur', textUr: text, textEn: existing?.spokenLang === 'ur' ? existing.textEn : '…' }
-            : { id, speaker, speakerLabel, timestamp: stamp, spokenLang: existing?.spokenLang, textEn: speaker === 'ai' ? `"${text}"` : text, textUr: existing?.textUr },
+            ? { id, speaker, speakerLabel, timestamp: stamp, spokenLang: 'ur', textUr: text, textEn: existing?.spokenLang === 'ur' ? existing.textEn : '…', textRoman: existing?.textRoman, finalAt }
+            : { id, speaker, speakerLabel, timestamp: stamp, spokenLang: existing?.spokenLang, textEn: speaker === 'ai' ? `"${text}"` : text, textUr: existing?.textUr, textRoman: existing?.textRoman, finalAt },
         ]),
       };
     }

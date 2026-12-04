@@ -109,6 +109,8 @@ export interface TranscriptEntry {
   spokenLang?: 'ur' | 'en';
   /** The line as spoken, in Roman letters (Urdu in Roman Urdu). */
   textRoman?: string;
+  /** When a real-call line finished (ms since epoch); Roman mode waits a little for its caption. */
+  finalAt?: number;
 }
 
 export interface ActiveCallSession {

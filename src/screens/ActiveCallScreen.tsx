@@ -3,6 +3,9 @@ import { AppShell } from '../components/AppShell';
 import { DynamicInteractionCard } from '../components/DynamicInteractionCard';
 import { formatSeconds, useSuno } from '../context/SunoContext';
 
+/** How long Roman mode waits for a finished line's Roman caption before showing it as heard. */
+const ROMAN_WAIT_MS = 6000;
+
 export function ActiveCallScreen() {
   const {
     t,
@@ -198,7 +201,17 @@ export function ActiveCallScreen() {
 
             {activeCall.transcript.map((entry) => {
               // Captions in Roman Urdu by default; "Urdu + English" shows Urdu script with English.
-              const romanText = (settings.captionScript ?? 'roman') === 'roman' ? entry.textRoman : undefined;
+              // On a real call, Roman mode shows each line once, in Roman letters: "…" while the person
+              // talks and the captions agent writes it, then the Roman line. If no Roman line comes
+              // within a few seconds, the line falls back to how it was heard.
+              const romanMode = (settings.captionScript ?? 'roman') === 'roman';
+              const awaitingRoman =
+                romanMode &&
+                Boolean(activeCall.backendId) &&
+                !entry.textRoman &&
+                (entry.speaker === 'caller' || entry.speaker === 'ai') &&
+                (!entry.finalAt || Date.now() - entry.finalAt < ROMAN_WAIT_MS);
+              const romanText = romanMode ? (awaitingRoman ? '…' : entry.textRoman) : undefined;
               if (entry.speaker === 'decision') {
                 return (
                   <div
@@ -230,7 +243,7 @@ export function ActiveCallScreen() {
                       {entry.speakerLabel}
                     </span>
                     <div className="rounded-lg rounded-tr-sm bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-secondary/20 dark:border-dark-secondary/20 p-gutter-md">
-                      <p className="font-body text-body-md text-pretty">{romanText ? (entry.speaker === 'ai' ? `"${romanText}"` : romanText) : entry.textEn}</p>
+                      <p className="font-body text-body-md text-pretty">{romanText ? (entry.speaker === 'ai' && !awaitingRoman ? `"${romanText}"` : romanText) : entry.textEn}</p>
                     </div>
                   </div>
                 );
