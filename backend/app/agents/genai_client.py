@@ -26,6 +26,16 @@ def get_client() -> genai.Client:
     return genai.Client(api_key=settings.gemini_api_key)
 
 
+@lru_cache(maxsize=1)
+def get_live_client() -> genai.Client:
+    """The voice agent's client. It can differ from the text models' (LIVE_USE_VERTEXAI, LIVE_LOCATION):
+    a Live model may be offered through the Gemini API key before it reaches Vertex AI in your region."""
+    settings = get_settings()
+    if settings.live_use_vertex:
+        return genai.Client(vertexai=True, project=settings.gcp_project, location=settings.live_location)
+    return genai.Client(api_key=settings.gemini_api_key)
+
+
 async def generate_json(model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict:
     """Text in, JSON out (structured output). Raises on failure so callers can fall back."""
     response = await get_client().aio.models.generate_content(

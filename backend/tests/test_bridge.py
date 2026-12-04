@@ -100,7 +100,7 @@ def test_phone_bridge_end_to_end(client, monkeypatch):
     from app import bridge
 
     record: dict = {}
-    monkeypatch.setattr(bridge, "get_client", lambda: FakeClient(record))
+    monkeypatch.setattr(bridge, "get_live_client", lambda: FakeClient(record))
 
     twiml = client.post("/twilio/incoming", data={"From": "+923001112222", "CallSid": "CA9"}).text
     call_id = re.search(r'name="call_id" value="(\w+)"', twiml).group(1)
@@ -166,7 +166,7 @@ def test_browser_test_line_end_to_end(client, monkeypatch):
     from app import bridge
 
     record: dict = {}
-    monkeypatch.setattr(bridge, "get_client", lambda: FakeClient(record))
+    monkeypatch.setattr(bridge, "get_live_client", lambda: FakeClient(record))
     call = client.post("/api/web-line/incoming", headers=HEADERS).json()
     got_text, got_bytes = [], 0
     with client.websocket_connect(f"/web/media/{call['id']}?token={call['token']}") as ws:

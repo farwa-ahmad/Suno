@@ -20,7 +20,7 @@ from google.genai import types
 
 from . import telephony
 from .agents import caller, verifier
-from .agents.genai_client import get_client
+from .agents.genai_client import get_live_client
 from .audio import GEMINI_IN_RATE, GeminiToPhone, PhoneToGemini, chunk, rate_from_mime
 from .config import get_settings
 from .events import (
@@ -142,7 +142,7 @@ async def run_agent_call(session: CallSession, transport: Transport) -> None:
     settings = get_settings()
     tasks: list[asyncio.Task] = []
     try:
-        async with get_client().aio.live.connect(model=settings.live_model, config=caller.build_live_config(session)) as live:
+        async with get_live_client().aio.live.connect(model=settings.live_model, config=caller.build_live_config(session)) as live:
             session.live = live
             await set_status(session, "connected")
             await agent_note(session, "Caller", f"Voice agent connected ({settings.live_model}).")

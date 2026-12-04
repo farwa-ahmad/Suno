@@ -47,6 +47,8 @@ class Settings:
     use_vertex: bool
     gemini_api_key: str
     live_model: str
+    live_use_vertex: bool  # the voice agent's backend (defaults to GOOGLE_GENAI_USE_VERTEXAI)
+    live_location: str
     text_model: str
     verifier_model: str
     live_voice: str
@@ -110,6 +112,8 @@ def get_settings() -> Settings:
         use_vertex=_bool("GOOGLE_GENAI_USE_VERTEXAI", True),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         live_model=os.getenv("LIVE_MODEL", "gemini-3.8-live").strip(),
+        live_use_vertex=_bool("LIVE_USE_VERTEXAI", _bool("GOOGLE_GENAI_USE_VERTEXAI", True)),
+        live_location=os.getenv("LIVE_LOCATION", "").strip() or os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1").strip(),
         text_model=text_model,
         verifier_model=os.getenv("VERIFIER_MODEL", "").strip() or text_model,
         live_voice=os.getenv("LIVE_VOICE", "Kore").strip(),

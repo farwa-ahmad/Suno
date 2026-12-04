@@ -26,7 +26,17 @@ echo "Granting the Cloud Run service account access to Gemini (Vertex AI) and Fi
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
 SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
 for ROLE in roles/aiplatform.user roles/datastore.user; do
-  gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${SA}" --role="$ROLE" --condition=None >/dev/null
+  # Retried: creating Firestore or enabling APIs can change the project's IAM policy at the same moment.
+  for ATTEMPT in 1 2 3 4 5; do
+    if gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${SA}" --role="$ROLE" --condition=None >/dev/null 2>&1; then
+      break
+    fi
+    if [[ "$ATTEMPT" == 5 ]]; then
+      echo "Couldn't grant $ROLE to $SA. Grant it in IAM, then run ./deploy.sh again." >&2
+      exit 1
+    fi
+    sleep $((ATTEMPT * 3))
+  done
 done
 
 # Twilio always reaches the server on its run.app address (Cloud Run makes it from the service name and
@@ -35,6 +45,7 @@ RUN_URL="https://${SERVICE}-${PROJECT_NUMBER}.${REGION}.run.app"
 
 ENV_VARS="GOOGLE_CLOUD_PROJECT=${PROJECT}@PUBLIC_BASE_URL=${RUN_URL}"
 for NAME in GOOGLE_CLOUD_LOCATION GOOGLE_GENAI_USE_VERTEXAI GEMINI_API_KEY LIVE_MODEL TEXT_MODEL VERIFIER_MODEL LIVE_VOICE \
+            LIVE_USE_VERTEXAI LIVE_LOCATION \
             AGENT_GENDER TWILIO_ACCOUNT_SID TWILIO_AUTH_TOKEN TWILIO_FROM_NUMBER APP_PASSCODE ALLOWED_PREFIXES \
             ALLOWED_DESTINATIONS MAX_CALLS_PER_HOUR MAX_CALL_SECONDS QUESTION_TIMEOUT_SECONDS SIMULATE_CALLS \
             FIREBASE_API_KEY FIREBASE_AUTH_DOMAIN FIREBASE_APP_ID AUTH_MODE LINE_OWNER_PHONE LINE_OWNER_UID; do
