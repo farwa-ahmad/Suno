@@ -19,10 +19,12 @@ log = logging.getLogger("suno.captions")
 
 SYSTEM = (
     "You caption a live phone call in Pakistan for a deaf reader. You get one line of speech from a "
-    "speech recogniser, which often writes Urdu in Hindi (Devanagari) script or Roman Urdu. Return:\n"
-    "- lang: the language the line was spoken in: \"ur\" for Urdu (or mostly Urdu), \"en\" for English.\n"
-    "- original: the line exactly as it was spoken, in that language. Do not translate it. Urdu is always "
-    "written in Urdu script with Urdu spelling and Urdu words, never in Hindi script; English stays English.\n"
+    "speech recogniser, which sometimes writes Urdu in Hindi (Devanagari) script. Return:\n"
+    "- lang: the language the line was spoken in, as a short code (\"ur\", \"en\", \"ps\", \"sd\", \"ar\"...). "
+    "Hindi and Urdu are the same spoken language: a Hindi line is Urdu, so answer \"ur\".\n"
+    "- original: the line exactly as it was spoken, in that language. Do not translate it. Urdu (and anything "
+    "written in Hindi script) is written in Urdu script with Urdu spelling and Urdu words, never in Hindi script; "
+    "Punjabi in Shahmukhi (Urdu script); any other language in its own usual script; English stays English.\n"
     "- roman: the line as spoken, in Roman letters: Urdu in Roman Urdu the way Pakistanis text it "
     "(for example \"Aap kal teen baje aa sakte hain?\"), English unchanged. Do not translate it.\n"
     "- en: a natural English translation.\n"
@@ -32,7 +34,7 @@ SYSTEM = (
 SCHEMA = {
     "type": "object",
     "properties": {
-        "lang": {"type": "string", "enum": ["ur", "en"]},
+        "lang": {"type": "string"},
         "original": {"type": "string"},
         "roman": {"type": "string"},
         "en": {"type": "string"},
@@ -58,7 +60,9 @@ async def _caption(session: CallSession, role: str, turn_id: str, text: str) -> 
         log.warning("caption failed for call %s", session.id, exc_info=True)
         return
     en, ur = str(result.get("en") or "").strip(), to_urdu_script(str(result.get("ur") or "").strip())
-    lang = "en" if result.get("lang") == "en" else "ur"
+    lang = str(result.get("lang") or "ur").strip().lower().split("-")[0][:8] or "ur"
+    if lang in {"hi", "hin", "hindi", "urdu"}:  # Hindi and Urdu are one spoken language: always Urdu
+        lang = "ur"
     original = to_urdu_script(str(result.get("original") or "").strip()) or (en if lang == "en" else ur)
     roman = str(result.get("roman") or "").strip()
     if roman and (has_hindi_script(roman) or any("\u0600" <= c <= "\u06ff" for c in roman)):

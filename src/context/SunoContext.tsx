@@ -257,9 +257,16 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCo
       const en = String(ev.en ?? '');
       const ur = String(ev.ur ?? '');
       const roman = String(ev.roman ?? '');
-      const spoken: 'ur' | 'en' | undefined = ev.lang === 'en' ? 'en' : ev.lang === 'ur' ? 'ur' : undefined;
+      const code = typeof ev.lang === 'string' ? ev.lang : '';
+      const originalRaw = String(ev.original ?? '');
+      // Lines in right-to-left scripts (Urdu, Pashto, Sindhi, Arabic, Persian) lead like Urdu; others like English.
+      const spoken: 'ur' | 'en' | undefined = !code
+        ? undefined
+        : code !== 'en' && /[\u0600-\u06FF]/.test(originalRaw || ur)
+        ? 'ur'
+        : 'en';
       // The line as it was spoken (Urdu in Urdu script); the other language is only the helper line.
-      const original = String(ev.original ?? '') || (spoken === 'en' ? en : spoken === 'ur' ? ur : '');
+      const original = originalRaw || (spoken === 'en' ? en : spoken === 'ur' ? ur : '');
       return {
         ...prev,
         lastHeardQuote: ev.role === 'caller' && (original || en) ? `"${original || en}"` : prev.lastHeardQuote,

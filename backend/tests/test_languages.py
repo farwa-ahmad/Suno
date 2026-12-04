@@ -1,0 +1,55 @@
+"""Speech recognition languages: Urdu is never written as Hindi, and a refused list never breaks a call."""
+import asyncio
+from contextlib import AsyncExitStack
+from types import SimpleNamespace
+
+from websockets.exceptions import ConnectionClosedError
+from websockets.frames import Close
+
+from app.agents import caller
+
+
+def test_language_lists_leave_out_hindi_and_punjabi():
+    tiers = caller.TRANSCRIPTION_LANGUAGE_TIERS
+    for tier in tiers:
+        assert not any(code.split("-")[0] in {"hi", "pa"} for code in tier)
+    assert all("ur-PK" in tier and "en-US" in tier for tier in tiers[:-1])
+    assert tiers[-1] == []  # last resort: automatic detection
+    assert caller._transcription(["ur-PK", "en-US"]).language_codes == ["ur-PK", "en-US"]
+    assert caller._transcription([]).language_codes is None
+
+
+def test_a_refused_language_list_falls_back_to_a_shorter_one(monkeypatch):
+    from app import bridge
+
+    tried = []
+
+    class Connect:
+        def __init__(self, languages):
+            self.languages = languages
+
+        async def __aenter__(self):
+            tried.append(self.languages)
+            if len(self.languages or []) > 2:  # Gemini refuses the long lists at setup
+                raise ConnectionClosedError(Close(1007, "Invalid resource field value in the request."), None)
+            return "live-session"
+
+        async def __aexit__(self, *exc):
+            return False
+
+    client = SimpleNamespace(aio=SimpleNamespace(live=SimpleNamespace(connect=lambda *, model, config: Connect(config))))
+    monkeypatch.setattr(bridge, "get_live_client", lambda: client)
+    monkeypatch.setattr(bridge.caller, "build_live_config", lambda session, languages=None: languages)
+    monkeypatch.setattr(bridge, "_language_tier", 0)
+
+    async def open_once():
+        async with AsyncExitStack() as stack:
+            return await bridge._open_live(stack, None)
+
+    tiers = caller.TRANSCRIPTION_LANGUAGE_TIERS
+    assert asyncio.run(open_once()) == "live-session"
+    assert tried == [tiers[0], tiers[1], tiers[2]]
+    assert bridge._language_tier == 2  # refused lists are skipped on the next call
+    tried.clear()
+    assert asyncio.run(open_once()) == "live-session"
+    assert tried == [tiers[2]]

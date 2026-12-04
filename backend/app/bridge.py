@@ -13,6 +13,7 @@ import base64
 import json
 import logging
 import time
+from contextlib import AsyncExitStack
 from typing import AsyncIterator, Protocol
 
 from fastapi import WebSocket, WebSocketDisconnect
@@ -138,11 +139,41 @@ async def send_text(live, text: str) -> None:
         await live.send_client_content(turns=types.Content(role="user", parts=[types.Part(text=text)]), turn_complete=True)
 
 
+# The first transcription-language list Gemini accepted; lists it rejected are skipped from then on.
+_language_tier = 0
+
+
+async def _open_live(stack: AsyncExitStack, session: CallSession):
+    """Opens the Gemini Live session with the first transcription-language list Gemini accepts."""
+    global _language_tier
+    settings = get_settings()
+    tiers = caller.TRANSCRIPTION_LANGUAGE_TIERS
+    for index in range(min(_language_tier, len(tiers) - 1), len(tiers)):
+        languages = tiers[index]
+        try:
+            live = await stack.enter_async_context(
+                get_live_client().aio.live.connect(model=settings.live_model, config=caller.build_live_config(session, languages))
+            )
+        except Exception as exc:  # noqa: BLE001  (a rejected setup: try the next, shorter list)
+            if not languages or index == len(tiers) - 1:
+                raise
+            rcvd = getattr(exc, "rcvd", None)
+            code = getattr(rcvd, "code", None)
+            log.warning("Gemini Live refused transcription languages %s (%s %s); trying the next list", languages, code, getattr(rcvd, "reason", exc))
+            if code == 1007:  # invalid setup: don't offer this list again
+                _language_tier = index + 1
+            continue
+        log.info("Gemini Live transcription languages: %s", ", ".join(languages) if languages else "automatic")
+        return live
+    raise RuntimeError("no transcription language list to try")
+
+
 async def run_agent_call(session: CallSession, transport: Transport) -> None:
     settings = get_settings()
     tasks: list[asyncio.Task] = []
     try:
-        async with get_live_client().aio.live.connect(model=settings.live_model, config=caller.build_live_config(session)) as live:
+        async with AsyncExitStack() as stack:
+            live = await _open_live(stack, session)
             session.live = live
             await set_status(session, "connected")
             await agent_note(session, "Caller", f"Voice agent connected ({settings.live_model}).")
