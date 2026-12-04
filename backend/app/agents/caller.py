@@ -407,7 +407,29 @@ TOOL_DECLARATIONS = [
 ]
 
 
-def build_live_config(session: CallSession) -> types.LiveConnectConfig:
+# Languages the speech recognition may choose from (BCP-47). Hindi and Punjabi are left out on
+# purpose: spoken Urdu sounds like Hindi (and Pakistani Punjabi like Indian Punjabi), and the
+# recogniser then writes Hindi or Gurmukhi script. Without them it hears Urdu and writes Urdu script.
+# Gemini accepts at most 20 codes (tested: 25 were refused with "cannot contain more than 20 entries").
+# Marathi is left out too: it is written in Hindi script. With Urdu listed and Hindi not, the
+# recognition wrote proper Urdu script in testing; with automatic detection it wrote Hindi script.
+# If Gemini rejects a list, the bridge falls back to the next, shorter one (the last: automatic).
+TRANSCRIPTION_LANGUAGE_TIERS: list[list[str]] = [
+    [
+        "ur-PK", "en-US", "ps-AF", "sd-PK", "ar-SA", "fa-IR", "bn-BD", "gu-IN", "ta-IN", "te-IN",
+        "zh-CN", "es-ES", "fr-FR", "pt-BR", "ru-RU", "de-DE", "tr-TR", "id-ID", "ja-JP", "ko-KR",
+    ],
+    ["ur-PK", "en-US", "ps-AF", "sd-PK", "ar-SA", "fa-IR"],
+    ["ur-PK", "en-US"],
+    [],
+]
+
+
+def _transcription(languages: list[str] | None) -> types.AudioTranscriptionConfig:
+    return types.AudioTranscriptionConfig(language_codes=list(languages)) if languages else types.AudioTranscriptionConfig()
+
+
+def build_live_config(session: CallSession, languages: list[str] | None = None) -> types.LiveConnectConfig:
     settings = get_settings()
     speech = types.SpeechConfig(
         voice_config=types.VoiceConfig(
@@ -420,8 +442,8 @@ def build_live_config(session: CallSession) -> types.LiveConnectConfig:
         response_modalities=[types.Modality.AUDIO],
         system_instruction=types.Content(parts=[types.Part(text=build_system_prompt(session))]),
         speech_config=speech,
-        input_audio_transcription=types.AudioTranscriptionConfig(),
-        output_audio_transcription=types.AudioTranscriptionConfig(),
+        input_audio_transcription=_transcription(languages),
+        output_audio_transcription=_transcription(languages),
         tools=[types.Tool(function_declarations=TOOL_DECLARATIONS)],
         realtime_input_config=types.RealtimeInputConfig(
             automatic_activity_detection=types.AutomaticActivityDetection(silence_duration_ms=700)

@@ -12,21 +12,35 @@ import logging
 
 from ..config import get_settings
 from ..events import CallSession, emit
+from ..script import has_hindi_script, to_urdu_script
 from .genai_client import generate_json
 
 log = logging.getLogger("suno.captions")
 
 SYSTEM = (
-    "You caption a live phone call in Pakistan for a deaf reader. You get one line of speech. "
-    "It may be Urdu in Urdu script, Roman Urdu, Hindi script, English, or a mix. Return:\n"
+    "You caption a live phone call in Pakistan for a deaf reader. You get one line of speech from a "
+    "speech recogniser, which sometimes writes Urdu in Hindi (Devanagari) script. Return:\n"
+    "- lang: the language the line was spoken in, as a short code (\"ur\", \"en\", \"ps\", \"sd\", \"ar\"...). "
+    "Hindi and Urdu are the same spoken language: a Hindi line is Urdu, so answer \"ur\".\n"
+    "- original: the line exactly as it was spoken, in that language. Do not translate it. Urdu (and anything "
+    "written in Hindi script) is written in Urdu script with Urdu spelling and Urdu words, never in Hindi script; "
+    "Punjabi in Shahmukhi (Urdu script); any other language in its own usual script; English stays English.\n"
+    "- roman: the line as spoken, in Roman letters: Urdu in Roman Urdu the way Pakistanis text it "
+    "(for example \"Aap kal teen baje aa sakte hain?\"), English unchanged. Do not translate it.\n"
     "- en: a natural English translation.\n"
-    "- ur: the same line in Urdu script, with Urdu words (not Hindi ones).\n"
+    "- ur: the line in Urdu script.\n"
     "Keep names, numbers, dates, times and prices exactly. Add nothing else."
 )
 SCHEMA = {
     "type": "object",
-    "properties": {"en": {"type": "string"}, "ur": {"type": "string"}},
-    "required": ["en", "ur"],
+    "properties": {
+        "lang": {"type": "string"},
+        "original": {"type": "string"},
+        "roman": {"type": "string"},
+        "en": {"type": "string"},
+        "ur": {"type": "string"},
+    },
+    "required": ["lang", "original", "roman", "en", "ur"],
 }
 
 
@@ -45,6 +59,13 @@ async def _caption(session: CallSession, role: str, turn_id: str, text: str) -> 
     except Exception:  # noqa: BLE001  (captions are a nice-to-have; the raw transcript is already shown)
         log.warning("caption failed for call %s", session.id, exc_info=True)
         return
-    en, ur = str(result.get("en") or "").strip(), str(result.get("ur") or "").strip()
-    if en or ur:
-        await emit(session, "caption", role=role, turn_id=turn_id, en=en, ur=ur)
+    en, ur = str(result.get("en") or "").strip(), to_urdu_script(str(result.get("ur") or "").strip())
+    lang = str(result.get("lang") or "ur").strip().lower().split("-")[0][:8] or "ur"
+    if lang in {"hi", "hin", "hindi", "urdu"}:  # Hindi and Urdu are one spoken language: always Urdu
+        lang = "ur"
+    original = to_urdu_script(str(result.get("original") or "").strip()) or (en if lang == "en" else ur)
+    roman = str(result.get("roman") or "").strip()
+    if roman and (has_hindi_script(roman) or any("\u0600" <= c <= "\u06ff" for c in roman)):
+        roman = ""  # not Roman letters; the app falls back to the Urdu-script line
+    if en or ur or original:
+        await emit(session, "caption", role=role, turn_id=turn_id, en=en, ur=ur, original=original, roman=roman, lang=lang)

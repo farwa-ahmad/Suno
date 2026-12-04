@@ -14,6 +14,7 @@ export function CallOutcomeScreen() {
     setDialMode,
     aiError,
     clearAiError,
+    settings,
   } = useSuno();
 
   const record = callHistory.find((c) => c.id === selectedOutcomeId) ?? callHistory[0];
@@ -236,7 +237,7 @@ export function CallOutcomeScreen() {
                     >
                       {line.speakerLabel}:
                     </strong>{' '}
-                    {line.text}
+                    {((settings.captionScript ?? 'roman') === 'roman' && line.textRoman) || line.text}
                   </p>
                 ))}
               </div>
