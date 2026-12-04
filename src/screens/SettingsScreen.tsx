@@ -1,0 +1,263 @@
+import React, { useState } from 'react';
+import { AppShell } from '../components/AppShell';
+import { useSuno } from '../context/SunoContext';
+
+export function SettingsScreen() {
+  const { goBack, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData } = useSuno();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const personas = ['Zaid (Calm, Urdu/Eng)', 'Ayesha (Warm, Urdu/Eng)', 'Tariq (Clear, English)'];
+  const paces = ['0.85x Slower', '1.0x Normal', '1.15x Brisk'];
+
+  const usagePercent = Math.min(
+    100,
+    Math.round((settings.monthlyMinutesUsed / settings.monthlyMinutesLimit) * 100)
+  );
+
+  return (
+    <AppShell showNav={false} showMobileHeader={false}>
+      <div className="px-page-margin md:px-0 py-gutter-xl md:py-0 flex flex-col gap-gutter-xl">
+        {/* Header */}
+        <header className="flex items-center gap-gutter-md">
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Back to Home"
+            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container"
+          >
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+              arrow_back
+            </span>
+          </button>
+          <h1 className="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface">
+            {t.settingsTitle}
+          </h1>
+        </header>
+
+        <main className="flex flex-col gap-gutter-lg md:grid md:grid-cols-12 md:gap-8">
+          <div className="md:col-span-6 flex flex-col gap-gutter-lg">
+            {/* Language & RTL Layout */}
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Language &amp; layout direction
+              </h2>
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`min-h-[48px] rounded-full font-label text-label-md transition-colors ${
+                    lang === 'en'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                  }`}
+                >
+                  English (LTR)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('ur')}
+                  className={`min-h-[48px] rounded-full font-label text-label-md font-urdu transition-colors ${
+                    lang === 'ur'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                  }`}
+                >
+                  اردو (RTL)
+                </button>
+              </div>
+            </section>
+
+            {/* Voice Preferences */}
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Spoken voice preferences
+              </h2>
+              <label className="flex justify-between items-center gap-3 min-h-[44px]">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  AI voice persona
+                </span>
+                <select
+                  value={settings.voicePersona}
+                  onChange={(e) => updateSettings({ voicePersona: e.target.value })}
+                  className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-primary dark:text-dark-primary"
+                >
+                  {personas.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex justify-between items-center gap-3 min-h-[44px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  Speaking pace
+                </span>
+                <select
+                  value={settings.speakingPace}
+                  onChange={(e) => updateSettings({ speakingPace: e.target.value })}
+                  className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  {paces.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm cursor-pointer">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  Speak typed replies via device audio
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.speakAloudWithBrowserTts}
+                  onChange={(e) => updateSettings({ speakAloudWithBrowserTts: e.target.checked })}
+                  className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                />
+              </label>
+            </section>
+
+            {/* Appearance */}
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Display contrast theme
+              </h2>
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={`min-h-[44px] rounded-full font-label text-label-md inline-flex items-center justify-center gap-1.5 ${
+                    theme === 'light'
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    light_mode
+                  </span>
+                  Light
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={`min-h-[44px] rounded-full font-label text-label-md inline-flex items-center justify-center gap-1.5 ${
+                    theme === 'dark'
+                      ? 'bg-dark-primary text-dark-on-primary'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    dark_mode
+                  </span>
+                  Dark
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div className="md:col-span-6 flex flex-col gap-gutter-lg">
+            {/* Accessibility & Visual Notifications */}
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Visual &amp; haptic alerts
+              </h2>
+              <label className="flex items-center justify-between gap-gutter-md min-h-[48px] cursor-pointer">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  Camera flash on incoming call
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.cameraFlashAlert}
+                  onChange={(e) => updateSettings({ cameraFlashAlert: e.target.checked })}
+                  className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm cursor-pointer">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  Strong vibration for AI pauses
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.strongVibrationPause}
+                  onChange={(e) => updateSettings({ strongVibrationPause: e.target.checked })}
+                  className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                />
+              </label>
+            </section>
+
+            {/* Privacy & Usage Limits */}
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Privacy &amp; usage limits
+              </h2>
+              <div className="flex justify-between items-center">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  Monthly AI call minutes
+                </span>
+                <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                  {settings.monthlyMinutesUsed} / {settings.monthlyMinutesLimit} min
+                </span>
+              </div>
+              <div className="w-full h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+                <div
+                  className="h-full bg-light-primary dark:bg-dark-primary rounded-full transition-all"
+                  style={{ width: `${usagePercent}%` }}
+                />
+              </div>
+              <label className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm cursor-pointer">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  Save call transcripts for 30 days
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.saveTranscripts30Days}
+                  onChange={(e) => updateSettings({ saveTranscripts30Days: e.target.checked })}
+                  className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                />
+              </label>
+            </section>
+
+            {/* Destructive Data Deletion (isolated at bottom) */}
+            <section className="rounded-lg bg-light-error-container/40 dark:bg-dark-error-container/30 border border-light-error/30 p-gutter-lg flex flex-col gap-gutter-sm">
+              <h2 className="font-title text-title-md text-light-on-error-container dark:text-dark-on-error-container">
+                Data &amp; account deletion
+              </h2>
+              <p className="font-body text-body-md text-light-on-error-container dark:text-dark-on-error-container">
+                Permanently erase all call transcripts and personal memory.
+              </p>
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="min-h-[48px] px-5 rounded-full bg-light-error text-light-on-error font-label text-label-lg w-fit mt-1"
+                >
+                  Delete all my data
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmDelete(false);
+                      resetAllData();
+                    }}
+                    className="min-h-[44px] px-5 rounded-full bg-light-error text-light-on-error font-label text-label-md"
+                  >
+                    Confirm permanent erase
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="min-h-[44px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant font-label text-label-md"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
+        </main>
+      </div>
+    </AppShell>
+  );
+}

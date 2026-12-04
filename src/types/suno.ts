@@ -1,0 +1,149 @@
+export type ScreenId =
+  | 'onboarding'
+  | 'home'
+  | 'dialer'
+  | 'delegate'
+  | 'incoming'
+  | 'active-call'
+  | 'human-approval'
+  | 'call-outcome'
+  | 'call-history'
+  | 'memory'
+  | 'settings';
+
+export type LanguageCode = 'en' | 'ur';
+export type CallMode = 'assisted' | 'ai';
+export type DelegateLanguage = 'Urdu + Eng' | 'Urdu only' | 'English';
+
+export interface Contact {
+  id: string;
+  name: string;
+  initials: string;
+  phone: string;
+  city: string;
+  languages: string;
+  role: string;
+  avatarTone: 'primary' | 'secondary' | 'tertiary';
+  defaultMode: CallMode;
+  defaultTask?: string;
+}
+
+export type InteractionCardVariant =
+  | 'choice'
+  | 'multi_choice_input'
+  | 'numeric_datetime'
+  | 'memory_disclosure'
+  | 'approval';
+
+export interface InteractionOption {
+  label: string;
+  meta?: string;
+  summary: string;
+}
+
+export interface ApprovalDetails {
+  subject: string;
+  dateTime: string;
+  location: string;
+  amountLabel: string;
+  amountValue: string;
+  lastHeard?: string;
+}
+
+export interface DynamicInteractionCard {
+  id: string;
+  variant: InteractionCardVariant;
+  badgeText: string;
+  badgeIcon: string;
+  title: string;
+  description?: string;
+  isUrduRtl?: boolean;
+  options?: InteractionOption[];
+  checkboxOptions?: string[];
+  customPlaceholder?: string;
+  numericLabel?: string;
+  numericDefault?: string;
+  dateDefault?: string;
+  timeDefault?: string;
+  memoryHighlight?: string;
+  primaryActionLabel?: string;
+  secondaryActionLabel?: string;
+  tertiaryActionLabel?: string;
+  approvalDetails?: ApprovalDetails;
+}
+
+export interface TranscriptEntry {
+  id: string;
+  speaker: 'caller' | 'ai' | 'user' | 'decision';
+  speakerLabel: string;
+  timestamp: string;
+  textEn: string;
+  textUr?: string;
+}
+
+export interface ActiveCallSession {
+  id: string;
+  contactName: string;
+  contactNumber: string;
+  mode: CallMode;
+  language: DelegateLanguage;
+  taskPrompt: string;
+  elapsedSeconds: number;
+  isPaused: boolean;
+  isTakenOver: boolean;
+  transcript: TranscriptEntry[];
+  activeCard: DynamicInteractionCard | null;
+  lastHeardQuote: string;
+}
+
+export interface CallCommitment {
+  icon: string;
+  text: string;
+}
+
+export interface CallRecord {
+  id: string;
+  contactName: string;
+  contactNumber: string;
+  direction: 'outgoing' | 'incoming' | 'missed';
+  mode: CallMode | 'missed';
+  timestampLabel: string;
+  duration: string;
+  badgeText: string;
+  badgeVariant: 'success' | 'secondary' | 'warning' | 'error' | 'neutral';
+  badgeIcon: string;
+  shortSummary: string;
+  outcomeTitle: string;
+  outcomeSummary: string;
+  commitments: CallCommitment[];
+  followUpNote: string;
+  transcript: Array<{
+    speakerLabel: string;
+    tone: 'primary' | 'surface' | 'secondary';
+    text: string;
+  }>;
+  calendarAdded?: boolean;
+}
+
+export interface MemoryContextChip {
+  id: string;
+  label: string;
+  value: string;
+  defaultIncluded: boolean;
+}
+
+export interface CallingPreference {
+  id: string;
+  text: string;
+}
+
+export interface SunoSettings {
+  voicePersona: string;
+  speakingPace: string;
+  cameraFlashAlert: boolean;
+  strongVibrationPause: boolean;
+  saveTranscripts30Days: boolean;
+  monthlyMinutesUsed: number;
+  monthlyMinutesLimit: number;
+  speakAloudWithBrowserTts: boolean;
+}

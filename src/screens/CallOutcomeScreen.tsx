@@ -1,0 +1,238 @@
+import React from 'react';
+import { AppShell } from '../components/AppShell';
+import { useSuno } from '../context/SunoContext';
+
+export function CallOutcomeScreen() {
+  const {
+    callHistory,
+    selectedOutcomeId,
+    navigate,
+    markCalendarAdded,
+    setDialNumber,
+    setDialMode,
+    aiError,
+    clearAiError,
+  } = useSuno();
+
+  const record = callHistory.find((c) => c.id === selectedOutcomeId) ?? callHistory[0];
+
+  if (!record) {
+    return (
+      <AppShell>
+        <div className="px-page-margin py-gutter-xl text-center">
+          <p className="font-body text-body-md">No call outcome selected.</p>
+          <button
+            type="button"
+            onClick={() => navigate('call-history')}
+            className="mt-4 min-h-[48px] px-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md"
+          >
+            Go to Call History
+          </button>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const handleAddToCalendar = () => {
+    const title = encodeURIComponent(record.outcomeTitle);
+    const details = encodeURIComponent(`${record.outcomeSummary}\n\n${record.followUpNote}`);
+    const icsContent = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Suno//Accessible Call Assistant//EN',
+      'BEGIN:VEVENT',
+      `SUMMARY:${record.outcomeTitle}`,
+      `DESCRIPTION:${record.outcomeSummary}`,
+      'DTSTART:20261214T153000',
+      'DTEND:20261214T160000',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    try {
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `suno-${record.id}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // fallback: state still marks calendar added
+      void title;
+      void details;
+    }
+
+    markCalendarAdded(record.id);
+  };
+
+  const handleCallBack = () => {
+    setDialNumber(record.contactNumber);
+    setDialMode(record.mode === 'ai' ? 'ai' : 'assisted');
+    navigate('dialer');
+  };
+
+  return (
+    <AppShell showNav={false} showMobileHeader={false}>
+      <div className="px-page-margin md:px-0 py-gutter-xl md:py-0 flex flex-col gap-gutter-xl">
+        {/* Header */}
+        <header className="flex items-center gap-gutter-md">
+          <button
+            type="button"
+            onClick={() => navigate('call-history')}
+            aria-label="Back to Call History"
+            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container"
+          >
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+              arrow_back
+            </span>
+          </button>
+          <div className="flex flex-col">
+            <h1 className="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface">
+              Call outcome
+            </h1>
+            <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              {record.contactName} · {record.duration}
+            </span>
+          </div>
+        </header>
+
+        {aiError && (
+          <div
+            role="alert"
+            className="rounded-md bg-warning-container border border-warning px-gutter-md py-gutter-sm flex items-center justify-between gap-2"
+          >
+            <span className="font-body text-body-md text-on-warning-container">
+              AI summary note: {aiError} (Showing captured call transcript.)
+            </span>
+            <button
+              type="button"
+              onClick={clearAiError}
+              className="font-label text-label-sm text-on-warning-container underline shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        <main className="flex flex-col gap-gutter-lg md:grid md:grid-cols-12 md:gap-8">
+          <div className="md:col-span-6 flex flex-col gap-gutter-lg">
+            {/* Summary Card */}
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm w-fit">
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  check_circle
+                </span>
+                {record.badgeText === 'Booked' ? 'Goal completed' : record.badgeText}
+              </span>
+              <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                {record.outcomeTitle}
+              </h2>
+              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+                {record.outcomeSummary}
+              </p>
+            </section>
+
+            {/* Confirmed Commitments */}
+            {record.commitments.length > 0 && (
+              <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+                <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                  Confirmed commitments
+                </h3>
+                <ul className="flex flex-col gap-gutter-sm">
+                  {record.commitments.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-gutter-sm">
+                      <span
+                        className="material-symbols-outlined text-[20px] text-light-secondary dark:text-dark-secondary shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      >
+                        {item.icon}
+                      </span>
+                      <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                        {item.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Unresolved & Follow-up Actions */}
+            <section className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Follow-up &amp; unresolved
+              </h3>
+              <div className="flex items-start gap-gutter-sm">
+                <span
+                  className="material-symbols-outlined text-[20px] text-on-warning-container dark:text-warning-container shrink-0 mt-0.5"
+                  aria-hidden="true"
+                >
+                  info
+                </span>
+                <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {record.followUpNote}
+                </span>
+              </div>
+              <div className="flex gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={handleAddToCalendar}
+                  className={`flex-1 min-h-[48px] px-4 rounded-full font-label text-label-md inline-flex items-center justify-center gap-1.5 transition-colors ${
+                    record.calendarAdded
+                      ? 'bg-success-container text-on-success-container border border-success/30'
+                      : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {record.calendarAdded ? 'event_available' : 'calendar_add_on'}
+                  </span>
+                  <span>{record.calendarAdded ? 'Added to calendar' : 'Add to calendar'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCallBack}
+                  className="min-h-[48px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md inline-flex items-center justify-center"
+                >
+                  Call back
+                </button>
+              </div>
+            </section>
+          </div>
+
+          {/* Full Transcript */}
+          <section className="md:col-span-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md h-fit">
+            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Full call transcript
+            </h3>
+            {record.transcript.length === 0 ? (
+              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                No spoken transcript was recorded for this call.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-gutter-sm text-body-md">
+                {record.transcript.map((line, idx) => (
+                  <p key={idx} className="text-light-on-surface dark:text-dark-on-surface">
+                    <strong
+                      className={
+                        line.tone === 'primary'
+                          ? 'text-light-primary dark:text-dark-primary'
+                          : line.tone === 'secondary'
+                          ? 'text-light-secondary dark:text-dark-secondary'
+                          : 'text-light-on-surface dark:text-dark-on-surface'
+                      }
+                    >
+                      {line.speakerLabel}:
+                    </strong>{' '}
+                    {line.text}
+                  </p>
+                ))}
+              </div>
+            )}
+          </section>
+        </main>
+      </div>
+    </AppShell>
+  );
+}

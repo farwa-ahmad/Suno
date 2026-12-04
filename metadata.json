@@ -1,0 +1,6 @@
+{
+  "name": "Suno",
+  "description": "Accessible phone call and AI delegation assistant with live Urdu and English captions, typed replies spoken aloud, and human approval checkpoints.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
