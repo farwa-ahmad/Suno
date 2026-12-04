@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse,
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import practice, telephony
+from . import practice, push, telephony
 from .agents import intake, policy
 from .auth import CLASSIC_UID, current_user, require_real_call_access
 from .bridge import PhoneTransport, WebTransport, finalize_call, run_agent_call, send_text
@@ -295,7 +295,34 @@ async def config() -> dict:
         "live_model": s.live_model,
         "phone_number": s.twilio_from_number,
         "question_timeout": s.question_timeout_seconds,
+        "push_public_key": s.vapid_public_key if s.push_ready else "",
     }
+
+
+class PushSubscriptionBody(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=2000)
+    keys: dict[str, str] = Field(default_factory=dict)
+    expirationTime: float | None = None
+
+
+class PushEndpointBody(BaseModel):
+    endpoint: str = Field(max_length=2000)
+
+
+@app.post("/api/push/subscribe")
+async def push_subscribe(body: PushSubscriptionBody, request: Request, uid: str = Depends(current_user)) -> dict:
+    """Remembers this phone or browser for push notifications (incoming calls, questions, finished calls)."""
+    keys = {k: body.keys.get(k, "") for k in ("p256dh", "auth")}
+    if not body.endpoint.startswith("https://") or not all(keys.values()):
+        raise HTTPException(status_code=400, detail="That isn't a push subscription.")
+    await push.subscribe(uid, {"endpoint": body.endpoint, "keys": keys}, request.headers.get("user-agent", ""))
+    return {"ok": True}
+
+
+@app.post("/api/push/unsubscribe")
+async def push_unsubscribe(body: PushEndpointBody, uid: str = Depends(current_user)) -> dict:
+    await push.unsubscribe(uid, body.endpoint)
+    return {"ok": True}
 
 
 @app.get("/api/profile")
@@ -689,6 +716,7 @@ async def web_line_incoming(uid: str = Depends(current_user)) -> dict:
     session.transport = "web"
     await set_status(session, "ringing")
     await registry.broadcast(_incoming_event(session), uid)
+    push.incoming_call(uid, session.id, session.request)
     return {"id": session.id, "token": session.token}
 
 
@@ -747,6 +775,7 @@ async def twilio_incoming(request: Request) -> Response:
     session.twilio_call_sid = form.get("CallSid")
     await set_status(session, "ringing")
     await registry.broadcast(_incoming_event(session), uid)
+    push.incoming_call(uid, session.id, session.request)  # reaches a locked phone or a closed app
     twiml = telephony.stream_twiml(public_base_url(request), session)
     return Response(content=twiml, media_type="application/xml")
 

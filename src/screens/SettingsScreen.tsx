@@ -3,7 +3,7 @@ import { AppShell } from '../components/AppShell';
 import { useSuno } from '../context/SunoContext';
 
 export function SettingsScreen() {
-  const { goBack, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData } = useSuno();
+  const { goBack, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData, enableAlerts } = useSuno();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const personas = [
@@ -170,7 +170,10 @@ export function SettingsScreen() {
                 <input
                   type="checkbox"
                   checked={settings.cameraFlashAlert}
-                  onChange={(e) => updateSettings({ cameraFlashAlert: e.target.checked })}
+                  onChange={(e) => {
+                    updateSettings({ cameraFlashAlert: e.target.checked });
+                    if (e.target.checked) enableAlerts({ flash: true });
+                  }}
                   className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>
@@ -181,7 +184,10 @@ export function SettingsScreen() {
                 <input
                   type="checkbox"
                   checked={settings.strongVibrationPause}
-                  onChange={(e) => updateSettings({ strongVibrationPause: e.target.checked })}
+                  onChange={(e) => {
+                    updateSettings({ strongVibrationPause: e.target.checked });
+                    if (e.target.checked) enableAlerts({});
+                  }}
                   className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>

@@ -232,6 +232,10 @@ async def ask_user(
         session, "question", question_id=question_id, question=question, options=options,
         timeout=round(timeout), kind=kind, answer_type=answer_type, **extra,
     )
+    if not session.simulated:
+        from . import push  # late import: push talks to the network, events stays dependency-free
+
+        push.question(session.uid, session.id, question, str(extra.get("question_ur") or ""))
     try:
         answer = await asyncio.wait_for(future, timeout=timeout)
         if answer == DECLINED:

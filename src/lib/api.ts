@@ -12,6 +12,8 @@ export interface ServerConfig {
   gemini_ready: boolean;
   phone_number: string;
   question_timeout: number;
+  /** Web Push public key; empty when push notifications aren't set up. */
+  push_public_key?: string;
 }
 
 export class ApiError extends Error {

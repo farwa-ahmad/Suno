@@ -139,6 +139,7 @@ Auth: `Authorization: Bearer <idToken>` (or `?auth=` for EventSource). Public: `
 | `LIVE_MODEL`, `TEXT_MODEL`, `LIVE_VOICE` | model choice | Vertex AI model garden (check exact IDs) |
 | `GEMINI_API_KEY` | only if not using Vertex AI (`GOOGLE_GENAI_USE_VERTEXAI=false`) | AI Studio |
 | `CUSTOM_URL` | short address `https://<name>.cloud.run` | pick a free name |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | push notifications | generate once: `py_vapid` key pair (base64url raw private key, uncompressed public point); subject = the app's https URL. Changing them makes every device re-subscribe |
 
 Twilio console > the number > Voice > "A call comes in": `https://<run.app address>/twilio/incoming` (POST). Use the run.app address, not the short one.
 
@@ -159,6 +160,8 @@ Pakistani numbers only (`ALLOWED_PREFIXES=+92`, or an exact list in `ALLOWED_DES
 - `src/lib/cards.ts` + `DynamicInteractionCard.tsx`: the agent's generated cards (choice, multi_select, form, disclosure, confirm) render in the existing card designs; answers go back as `{answer | values | declined}`.
 - Captions keep the language each line was spoken in (Urdu never in Hindi script). Settings > Voice > "Caption script": Roman Urdu (default) shows `roman`; "Urdu + English" shows Urdu script with the English helper line. Saved transcripts (`/api/records`) keep `text` (as spoken) and `textRoman`.
 - PWA: `public/manifest.webmanifest`, `public/sw.js` (app shell cache; API never cached), icons in `public/icons/`, registered in `src/main.tsx`.
+- Alerts (`src/lib/alerts.ts`): an incoming call rings by vibration (Android), blinks the flashlight (Android, after camera permission) and pulses the screen (every device), for up to 30 s or until the user leaves the incoming screen; the agent needing the user gives three buzzes and one pulse. Settings switches: "Camera flash on incoming call" (flashlight + pulses) and "Strong vibration for AI pauses"; switching one on asks for notification (and camera) permission and shows a sample. Flashes stay at 2 per second or fewer (WCAG 2.3.1). Browsers allow these only while the app is on screen.
+- Push notifications (`src/lib/push.ts`, `backend/app/push.py`, `sw.js`): Web Push with VAPID keys; subscriptions live on the profile (`push_subscriptions`, newest 5 devices; 404/410 ones are dropped). Sent for an incoming call, a question to the user, and a finished call (same tag per call, so the last replaces the earlier ones), in the account's app language. The service worker shows nothing while the app is visible (the app alerts by itself). Tapping one opens `/?call=<id>`: the incoming screen, the live call, or its outcome. iPhones need the app installed to the home screen.
 
 ## Status (5 Dec 2026, 12:40 am PKT)
 
@@ -167,7 +170,7 @@ Pakistani numbers only (`ALLOWED_PREFIXES=+92`, or an exact list in `ALLOWED_DES
 - Gemini setup: text models (captions, intake, verifier, practice) run on Vertex AI in the `global` location (the 3.8 models return 404 in us-central1 for this project). The voice agent uses the Gemini API key (`LIVE_USE_VERTEXAI=false`) on API version `v1beta`, pinned in code: `gemini-3.8-live` is only listed on v1beta, and the SDK's default, v1, answers 404. Speech recognition gets a list of expected languages without Hindi and Punjabi (`TRANSCRIPTION_LANGUAGE_TIERS` in `caller.py`), so spoken Urdu is written in Urdu script; if Gemini refuses a list at setup, `bridge._open_live` tries shorter ones, down to automatic detection. The log line "Gemini Live transcription languages: ..." shows which list is in use. Tested in Cloud Shell (Gemini's own Urdu speech played back as a caller): automatic detection wrote Hindi script (even "₹2000"); Urdu + English wrote proper Urdu script; more than 20 codes is refused (1007); `ur-Latn` is accepted but still writes Urdu script, so Roman Urdu comes from the captions agent.
 - Not yet tested: an incoming call since the fixes; Roman captions on a real call; whether AI Studio accepts the language lists (see the log line above). The short `suno-calls.cloud.run` address wasn't granted (Google asked for domain verification), so `CUSTOM_URL` is empty.
 - Gotchas: FastAPI 0.165's built-in OpenTelemetry hooks broke every request in the container (turned off in `main.py`); the image needs `python-multipart` for Twilio's form posts (a dev machine may have it anyway); the voice client must pass `vertexai=False` (otherwise the SDK reads `GOOGLE_GENAI_USE_VERTEXAI=true` and sends the key to Vertex: WebSocket 1007) and `api_version="v1beta"`; `deploy.sh` uses `--set-env-vars`, so env vars added in the console are dropped on the next deploy; IAM grants can hit "concurrent policy changes" right after Firestore is created (deploy.sh retries); never edit `deploy.sh` while it runs; tokens from `gcloud auth print-access-token` last an hour; the Claude sandbox can't open WebSockets, so the voice agent can't be tested from there.
-- Backend: 85 tests pass. Frontend: `npx tsc --noEmit` clean, `npm run build` OK.
+- Backend: 92 tests pass. Frontend: `npx tsc --noEmit` clean, `npm run build` OK.
 
 ## Costs (approx.)
 

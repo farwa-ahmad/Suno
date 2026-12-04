@@ -19,7 +19,7 @@ from typing import AsyncIterator, Protocol
 from fastapi import WebSocket, WebSocketDisconnect
 from google.genai import types
 
-from . import telephony
+from . import push, telephony
 from .agents import caller, verifier
 from .agents.genai_client import get_live_client
 from .audio import GEMINI_IN_RATE, GeminiToPhone, PhoneToGemini, chunk, rate_from_mime
@@ -310,6 +310,9 @@ async def finalize_call(session: CallSession) -> None:
         await emit(session, "outcome", **session.outcome)
     if session.status not in TERMINAL_STATUSES:
         await set_status(session, "ended")
+    if not session.simulated:  # replaces the call's earlier notification on a locked phone
+        outcome = session.outcome or {}
+        push.call_finished(session.uid, session.id, str(outcome.get("summary_en") or ""), str(outcome.get("summary_ur") or ""))
     if session.transcript:
         result = await verifier.verify(
             session.mode, session.request, session.outcome, session.transcript,

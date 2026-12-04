@@ -1,7 +1,7 @@
 /* Suno service worker: makes the app installable and opens it instantly (and offline) from the home screen.
    Pages: network first, cached copy when offline. Built assets: cache first (their names change on every build).
    Calls, events and the API always go to the network. */
-const CACHE = 'suno-shell-v1';
+const CACHE = 'suno-shell-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -51,4 +51,49 @@ self.addEventListener('fetch', (event) => {
       )
     );
   }
+});
+
+/* Push notifications: an incoming call, a question only the user can answer, a finished call.
+   While Suno is on screen the app alerts by itself (flash, vibration), so nothing is shown here. */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'Suno', body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (windows.some((client) => client.visibilityState === 'visible')) return;
+      const incoming = data.type === 'incoming';
+      await self.registration.showNotification(data.title || 'Suno', {
+        body: data.body || '',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/icon-192.png',
+        tag: data.tag || 'suno',
+        renotify: data.type !== 'finished',
+        requireInteraction: incoming,
+        silent: data.type === 'finished',
+        vibrate: incoming ? [800, 400, 800, 400, 800, 400, 800] : [400, 150, 400, 150, 400],
+        data: { url: data.url || '/', callId: data.callId, type: data.type },
+      });
+    })()
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const { url = '/', callId, type } = event.notification.data || {};
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (open) {
+        open.postMessage({ type: 'suno-open-call', callId, kind: type });
+        return open.focus();
+      }
+      return self.clients.openWindow(url);
+    })()
+  );
 });

@@ -10,7 +10,9 @@ import {
   getPresetCards,
 } from '../data/seedData';
 import { TRANSLATIONS, Translations } from '../data/translations';
-import { api, initAuth, numberKey, prettyNumber, streamUrl } from '../lib/api';
+import { api, getConfig, initAuth, numberKey, prettyNumber, streamUrl } from '../lib/api';
+import { allowFlashlight, attention, startRinging, stopRinging } from '../lib/alerts';
+import { syncPush } from '../lib/push';
 import { cardFromQuestion, QuestionEvent } from '../lib/cards';
 import {
   ActiveCallSession,
@@ -368,6 +370,8 @@ interface SunoContextValue {
   sendTypedReply: (text: string) => Promise<void>;
   requestNextCallerTurn: (actionNote?: string) => Promise<void>;
   resolveInteractionCard: (summary: string, spokenInstruction?: string, answer?: CardAnswer) => Promise<void>;
+  /** Called when the user turns an alert switch on: asks for notifications (and the camera light), shows a sample. */
+  enableAlerts: (options: { flash?: boolean }) => void;
   toggleTakeover: () => void;
   endActiveCall: () => Promise<void>;
   speakTextAloud: (text: string, isUrdu?: boolean) => void;
@@ -588,13 +592,19 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /** Vibrates when the user's attention is needed (Settings > strong vibration). */
+  /** The agent needs the user: three strong buzzes and a screen pulse (each per its Settings switch). */
   const alertUser = useCallback(() => {
-    if (!settingsRef.current.strongVibrationPause) return;
-    try {
-      navigator.vibrate?.([300, 120, 300]);
-    } catch {
-      // not supported
-    }
+    attention({ vibrate: settingsRef.current.strongVibrationPause, flash: settingsRef.current.cameraFlashAlert });
+  }, []);
+
+  // Push notifications reach a locked phone; the app's public push key comes from /api/config.
+  const pushKeyRef = useRef('');
+
+  /** Turning an alert on (a tap) asks for notifications and, for flash alerts, the camera light, then shows a sample. */
+  const enableAlerts = useCallback((options: { flash?: boolean }) => {
+    void syncPush(pushKeyRef.current, true); // first: the permission prompt needs the tap
+    if (options.flash) void allowFlashlight();
+    attention({ vibrate: true, flash: Boolean(options.flash) });
   }, []);
 
   // --- Account data (per user, kept by the backend) ------------------------------------
@@ -641,6 +651,12 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
           setScreen((current) => (current === 'onboarding' ? 'home' : current));
         }
         setServerReady(true);
+        getConfig()
+          .then((config) => {
+            pushKeyRef.current = config.push_public_key ?? '';
+            return syncPush(pushKeyRef.current); // keeps this device registered; never prompts here
+          })
+          .catch(() => undefined);
         await Promise.all([refreshRecords(), refreshUsage()]);
       } catch (err) {
         if (!cancelled) console.warn('Suno: working offline, the server could not be reached.', err);
@@ -942,6 +958,30 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     setIncomingCall((prev) => ({ ...prev, active: false }));
   }, []);
 
+  /** Shows a real incoming call (from the events stream, or a tapped notification). */
+  const presentIncomingCall = useCallback((callId: string, from: string, contactName: string, ring: boolean) => {
+    const known = contactsRef.current.find((c) => numberKey(c.phone) && numberKey(c.phone) === numberKey(from));
+    const name = known?.name || contactName || prettyNumber(from) || 'Unknown caller';
+    pendingIncomingRef.current = { callId, number: prettyNumber(from) || from };
+    setIncomingCall({
+      active: true,
+      contactName: name,
+      contactNumber: prettyNumber(from) || from || 'Unknown number',
+      initials: known?.initials || initialsOf(name),
+      city: known?.city || (numberKey(from).startsWith('92') ? 'Pakistan' : 'Unknown location'),
+      languages: known?.languages || 'Urdu & English',
+      role: 'Suno AI is answering for you',
+    });
+    if (ring) startRinging({ flash: settingsRef.current.cameraFlashAlert });
+    if (!activeCallRef.current?.backendId) setScreen('incoming');
+  }, []);
+
+  // Ringing (vibration, flashlight, screen pulses) stops once the user leaves the incoming screen or the call ends.
+  useEffect(() => {
+    if (!incomingCall.active || screen !== 'incoming') stopRinging();
+  }, [incomingCall.active, screen]);
+  useEffect(() => () => stopRinging(), []);
+
   // This account's app-wide events: real incoming calls to the Twilio number ring here.
   useEffect(() => {
     if (!serverReady) return;
@@ -963,21 +1003,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         const callId = String(ev.call_id ?? '');
         if (ev.type === 'call_started' && ev.mode === 'incoming') {
           if (activeCallRef.current?.backendId === callId || finishedCallsRef.current.has(callId)) return;
-          const from = String(ev.from ?? '');
-          const known = contactsRef.current.find((c) => numberKey(c.phone) && numberKey(c.phone) === numberKey(from));
-          const name = known?.name || String(ev.contact_name || '') || prettyNumber(from) || 'Unknown caller';
-          pendingIncomingRef.current = { callId, number: prettyNumber(from) || from };
-          setIncomingCall({
-            active: true,
-            contactName: name,
-            contactNumber: prettyNumber(from) || from || 'Unknown number',
-            initials: known?.initials || initialsOf(name),
-            city: known?.city || (numberKey(from).startsWith('92') ? 'Pakistan' : 'Unknown location'),
-            languages: known?.languages || 'Urdu & English',
-            role: 'Suno AI is answering for you',
-          });
-          alertUser();
-          if (!activeCallRef.current?.backendId) setScreen('incoming');
+          presentIncomingCall(callId, String(ev.from ?? ''), String(ev.contact_name || ''), true);
         }
         if (ev.type === 'call_status' && TERMINAL_STATUSES.has(String(ev.status))) {
           if (pendingIncomingRef.current?.callId === callId) {
@@ -994,7 +1020,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       stopped = true;
       source?.close();
     };
-  }, [alertUser, refreshRecords, serverReady]);
+  }, [presentIncomingCall, refreshRecords, serverReady]);
 
   // --- Practice calls (Gemini plays the other person; nothing is dialled) -----------------
 
@@ -1043,6 +1069,8 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
             userAction,
           },
         });
+
+        if (data.needsInteraction && data.interactionCard) alertUser(); // the practice call needs the user too
 
         setActiveCall((prev) => {
           if (!prev || prev.id !== session.id) return prev;
@@ -1496,6 +1524,55 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     navigate('call-outcome');
   }, [navigate]);
 
+  /** A tapped notification opens its call: still ringing, in progress, or finished (its outcome). */
+  const openCallFromNotification = useCallback(
+    async (callId: string) => {
+      stopRinging();
+      try {
+        const call = await api<{ mode?: string; status?: string; request?: Record<string, unknown> }>(
+          `/api/calls/${encodeURIComponent(callId)}`
+        );
+        const request = call.request ?? {};
+        if (activeCallRef.current?.backendId === callId) {
+          setScreen('active-call');
+        } else if (TERMINAL_STATUSES.has(String(call.status))) {
+          await refreshRecords();
+          openCallOutcome(callId);
+        } else if (call.mode === 'incoming') {
+          presentIncomingCall(callId, String(request.from ?? ''), String(request.contact_name ?? ''), false);
+        } else {
+          attachIncomingCall(callId, {
+            contactName: String(request.contact_name || request.to || 'Call'),
+            contactNumber: String(request.to ?? ''),
+            mode: 'ai',
+            taskPrompt: String(request.task ?? ''),
+          });
+        }
+      } catch {
+        // the call is gone, or belongs to another account
+      }
+    },
+    [attachIncomingCall, openCallOutcome, presentIncomingCall, refreshRecords]
+  );
+
+  // The app opened from a notification (?call=<id>), or a notification tapped while the app is open.
+  useEffect(() => {
+    if (!serverReady) return;
+    const callId = new URLSearchParams(window.location.search).get('call');
+    if (!callId) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    void openCallFromNotification(callId);
+  }, [openCallFromNotification, serverReady]);
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'suno-open-call' && event.data.callId) void openCallFromNotification(String(event.data.callId));
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [openCallFromNotification]);
+
   const markCalendarAdded = useCallback((callId: string) => {
     setCallHistory((prev) =>
       prev.map((c) => (c.id === callId ? { ...c, calendarAdded: true } : c))
@@ -1594,6 +1671,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         sendTypedReply,
         requestNextCallerTurn,
         resolveInteractionCard,
+        enableAlerts,
         toggleTakeover,
         endActiveCall,
         speakTextAloud,
