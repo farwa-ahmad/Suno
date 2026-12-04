@@ -234,7 +234,8 @@ export function ActiveCallScreen() {
               }
 
               // Caller turn with bilingual caption (Urdu primary when lang === 'ur')
-              if (lang === 'ur' && entry.textUr) {
+              // A line leads in the language it was spoken in; otherwise Urdu leads when the app is in Urdu.
+              if ((entry.spokenLang === 'ur' || (lang === 'ur' && entry.spokenLang !== 'en')) && entry.textUr) {
                 return (
                   <div key={entry.id} className="flex flex-col gap-gutter-xs max-w-[88%]">
                     <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">

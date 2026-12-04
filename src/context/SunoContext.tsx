@@ -233,6 +233,8 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCo
       const existing = prev.transcript.find((e) => e.id === id);
       const stamp = existing?.timestamp ?? time;
       const text = String(ev.text ?? '');
+      // The backend writes Urdu in Urdu script; such a caller line leads in Urdu, as it was spoken.
+      const spokenUrdu = speaker === 'caller' && /[\u0600-\u06FF]/.test(text);
       const speakerLabel =
         speaker === 'caller'
           ? `${prev.contactName} · ${stamp}`
@@ -243,7 +245,9 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCo
         ...prev,
         lastHeardQuote: speaker === 'caller' && text ? `"${text}"` : prev.lastHeardQuote,
         transcript: upsertEntries(prev.transcript, [
-          { id, speaker, speakerLabel, timestamp: stamp, textEn: speaker === 'ai' ? `"${text}"` : text, textUr: existing?.textUr },
+          spokenUrdu
+            ? { id, speaker, speakerLabel, timestamp: stamp, spokenLang: 'ur', textUr: text, textEn: existing?.spokenLang === 'ur' ? existing.textEn : '…' }
+            : { id, speaker, speakerLabel, timestamp: stamp, spokenLang: existing?.spokenLang, textEn: speaker === 'ai' ? `"${text}"` : text, textUr: existing?.textUr },
         ]),
       };
     }
@@ -252,12 +256,20 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCo
       const id = `t-${ev.turn_id}`;
       const en = String(ev.en ?? '');
       const ur = String(ev.ur ?? '');
+      const spoken: 'ur' | 'en' | undefined = ev.lang === 'en' ? 'en' : ev.lang === 'ur' ? 'ur' : undefined;
+      // The line as it was spoken (Urdu in Urdu script); the other language is only the helper line.
+      const original = String(ev.original ?? '') || (spoken === 'en' ? en : spoken === 'ur' ? ur : '');
       return {
         ...prev,
-        lastHeardQuote: ev.role === 'caller' && en ? `"${en}"` : prev.lastHeardQuote,
-        transcript: prev.transcript.map((e) =>
-          e.id === id ? { ...e, textEn: en ? (e.speaker === 'ai' ? `"${en}"` : en) : e.textEn, textUr: ur || e.textUr } : e
-        ),
+        lastHeardQuote: ev.role === 'caller' && (original || en) ? `"${original || en}"` : prev.lastHeardQuote,
+        transcript: prev.transcript.map((e) => {
+          if (e.id !== id) return e;
+          if (!spoken) return { ...e, textEn: en ? (e.speaker === 'ai' ? `"${en}"` : en) : e.textEn, textUr: ur || e.textUr };
+          if (e.speaker === 'ai') return { ...e, spokenLang: spoken, textEn: original ? `"${original}"` : e.textEn, textUr: ur || e.textUr };
+          return spoken === 'ur'
+            ? { ...e, spokenLang: spoken, textUr: original || e.textUr, textEn: en || e.textEn }
+            : { ...e, spokenLang: spoken, textEn: original || e.textEn, textUr: ur || e.textUr };
+        }),
       };
     }
     case 'relay': {

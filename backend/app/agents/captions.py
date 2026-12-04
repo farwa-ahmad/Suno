@@ -12,21 +12,30 @@ import logging
 
 from ..config import get_settings
 from ..events import CallSession, emit
+from ..script import to_urdu_script
 from .genai_client import generate_json
 
 log = logging.getLogger("suno.captions")
 
 SYSTEM = (
-    "You caption a live phone call in Pakistan for a deaf reader. You get one line of speech. "
-    "It may be Urdu in Urdu script, Roman Urdu, Hindi script, English, or a mix. Return:\n"
+    "You caption a live phone call in Pakistan for a deaf reader. You get one line of speech from a "
+    "speech recogniser, which often writes Urdu in Hindi (Devanagari) script or Roman Urdu. Return:\n"
+    "- lang: the language the line was spoken in: \"ur\" for Urdu (or mostly Urdu), \"en\" for English.\n"
+    "- original: the line exactly as it was spoken, in that language. Do not translate it. Urdu is always "
+    "written in Urdu script with Urdu spelling and Urdu words, never in Hindi script; English stays English.\n"
     "- en: a natural English translation.\n"
-    "- ur: the same line in Urdu script, with Urdu words (not Hindi ones).\n"
+    "- ur: the line in Urdu script.\n"
     "Keep names, numbers, dates, times and prices exactly. Add nothing else."
 )
 SCHEMA = {
     "type": "object",
-    "properties": {"en": {"type": "string"}, "ur": {"type": "string"}},
-    "required": ["en", "ur"],
+    "properties": {
+        "lang": {"type": "string", "enum": ["ur", "en"]},
+        "original": {"type": "string"},
+        "en": {"type": "string"},
+        "ur": {"type": "string"},
+    },
+    "required": ["lang", "original", "en", "ur"],
 }
 
 
@@ -45,6 +54,8 @@ async def _caption(session: CallSession, role: str, turn_id: str, text: str) -> 
     except Exception:  # noqa: BLE001  (captions are a nice-to-have; the raw transcript is already shown)
         log.warning("caption failed for call %s", session.id, exc_info=True)
         return
-    en, ur = str(result.get("en") or "").strip(), str(result.get("ur") or "").strip()
-    if en or ur:
-        await emit(session, "caption", role=role, turn_id=turn_id, en=en, ur=ur)
+    en, ur = str(result.get("en") or "").strip(), to_urdu_script(str(result.get("ur") or "").strip())
+    lang = "en" if result.get("lang") == "en" else "ur"
+    original = to_urdu_script(str(result.get("original") or "").strip()) or (en if lang == "en" else ur)
+    if en or ur or original:
+        await emit(session, "caption", role=role, turn_id=turn_id, en=en, ur=ur, original=original, lang=lang)

@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from .script import to_urdu_script
 from .agents import policy
 from .config import get_settings
 
@@ -136,10 +137,12 @@ def _transcript(call: dict, events: list[dict] | None, name: str) -> list[dict]:
                 continue
             label, tone = labels.get(event.get("role"), ("", "surface"))
             caption = captions.get(event.get("turn_id")) or {}
-            lines.append({"speakerLabel": label, "tone": tone, "text": caption.get("en") or event.get("text", "")})
+            # Each line as it was spoken (Urdu in Urdu script), not translated into English.
+            text = caption.get("original") or to_urdu_script(event.get("text", ""))
+            lines.append({"speakerLabel": label, "tone": tone, "text": text})
         if lines:
             return lines
     return [
-        {"speakerLabel": labels.get(line.get("role"), ("", "surface"))[0], "tone": labels.get(line.get("role"), ("", "surface"))[1], "text": line.get("text", "")}
+        {"speakerLabel": labels.get(line.get("role"), ("", "surface"))[0], "tone": labels.get(line.get("role"), ("", "surface"))[1], "text": to_urdu_script(line.get("text", ""))}
         for line in (call.get("transcript") or [])
     ]

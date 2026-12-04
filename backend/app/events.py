@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
+from .script import to_urdu_script
 from .store import get_store
 
 log = logging.getLogger("suno.events")
@@ -173,20 +174,22 @@ async def add_transcript(session: CallSession, role: str, fragment: str) -> None
         turn = {"turn_id": f"{role}-{session.seq + 1}", "text": ""}
         session.open_turns[role] = turn
     turn["text"] += fragment
-    await emit(session, "transcript", persist=False, role=role, turn_id=turn["turn_id"], text=turn["text"].strip(), final=False)
+    text = to_urdu_script(turn["text"].strip())  # the recogniser often writes Urdu in Hindi letters
+    await emit(session, "transcript", persist=False, role=role, turn_id=turn["turn_id"], text=text, final=False)
 
 
 async def close_turn(session: CallSession, role: str) -> None:
     turn = session.open_turns.pop(role, None)
     if not turn or not turn["text"].strip():
         return
-    text = turn["text"].strip()
+    raw = turn["text"].strip()
+    text = to_urdu_script(raw)  # Urdu stays Urdu: never shown or stored in Hindi script
     session.transcript.append({"role": role, "text": text})
     await emit(session, "transcript", role=role, turn_id=turn["turn_id"], text=text, final=True)
     if not session.simulated:
         from .agents import captions  # late import: captions uses Gemini, events stays dependency-free
 
-        captions.schedule(session, role, turn["turn_id"], text)
+        captions.schedule(session, role, turn["turn_id"], raw)
 
 
 async def close_all_turns(session: CallSession) -> None:

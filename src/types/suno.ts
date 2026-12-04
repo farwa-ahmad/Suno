@@ -105,6 +105,8 @@ export interface TranscriptEntry {
   timestamp: string;
   textEn: string;
   textUr?: string;
+  /** The language the line was spoken in (real calls); the caption leads in that language. */
+  spokenLang?: 'ur' | 'en';
 }
 
 export interface ActiveCallSession {
