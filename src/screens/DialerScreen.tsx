@@ -101,7 +101,7 @@ export function DialerScreen() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search contacts or +92 number"
-                className="min-h-[48px] w-full rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant ps-11 pe-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                className="min-h-[48px] w-full rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant ps-11 pe-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 focus:outline-none"
               />
             </div>
           </label>
@@ -109,7 +109,7 @@ export function DialerScreen() {
           {/* Mode Choice: Assisted vs Autonomous AI */}
           <section
             aria-label="Call mode"
-            className="grid grid-cols-2 gap-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container p-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant"
+            className="grid grid-cols-2 gap-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low p-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant"
           >
             <button
               type="button"
@@ -142,7 +142,7 @@ export function DialerScreen() {
           </section>
 
           {/* Phone number display */}
-          <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+          <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
             <div className="flex flex-col flex-1 min-w-0">
               <span className="font-label text-label-sm text-light-secondary dark:text-dark-secondary">
                 {dialMode === 'ai' ? 'Autonomous AI agent handles the call' : 'Live captions + typed replies'}
@@ -176,7 +176,7 @@ export function DialerScreen() {
                 key={item.digit}
                 type="button"
                 onClick={() => appendDigit(item.digit)}
-                className="min-h-[60px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high active:scale-95 transition-transform"
+                className="min-h-[60px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container active:scale-95 transition-transform"
               >
                 <span className="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
                   {item.digit}
@@ -223,12 +223,12 @@ export function DialerScreen() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search contacts or +92 number"
-                className="min-h-[48px] w-full rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant ps-11 pe-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                className="min-h-[48px] w-full rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant ps-11 pe-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 focus:outline-none"
               />
             </div>
           </label>
 
-          <div className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <div className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
             <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
               Saved contacts
             </h2>
@@ -243,10 +243,10 @@ export function DialerScreen() {
                     key={c.id}
                     type="button"
                     onClick={() => handleSelectContact(c)}
-                    className="min-h-[56px] px-3 py-2 rounded-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container flex items-center justify-between gap-gutter-sm text-start transition-colors"
+                    className="min-h-[56px] px-3 py-2 rounded-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low flex items-center justify-between gap-gutter-sm text-start transition-colors"
                   >
                     <div className="flex items-center gap-gutter-sm min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-title text-title-md shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center font-title text-title-md shrink-0">
                         {c.initials}
                       </div>
                       <div className="flex flex-col min-w-0">

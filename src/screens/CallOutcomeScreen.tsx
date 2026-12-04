@@ -20,11 +20,13 @@ export function CallOutcomeScreen() {
     return (
       <AppShell>
         <div className="px-page-margin py-gutter-xl text-center">
-          <p className="font-body text-body-md">No call outcome selected.</p>
+          <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+            No call outcome selected.
+          </p>
           <button
             type="button"
             onClick={() => navigate('call-history')}
-            className="mt-4 min-h-[48px] px-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md"
+            className="mt-4 min-h-[48px] px-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container transition-colors"
           >
             Go to Call History
           </button>
@@ -83,7 +85,7 @@ export function CallOutcomeScreen() {
             type="button"
             onClick={() => navigate('call-history')}
             aria-label="Back to Call History"
-            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container"
+            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               arrow_back
@@ -102,15 +104,15 @@ export function CallOutcomeScreen() {
         {aiError && (
           <div
             role="alert"
-            className="rounded-md bg-warning-container border border-warning px-gutter-md py-gutter-sm flex items-center justify-between gap-2"
+            className="rounded-md bg-warning-container dark:bg-dark-tertiary-container border border-warning dark:border-dark-tertiary px-gutter-md py-gutter-sm flex items-center justify-between gap-2"
           >
-            <span className="font-body text-body-md text-on-warning-container">
+            <span className="font-body text-body-md text-on-warning-container dark:text-dark-on-tertiary-container">
               AI summary note: {aiError} (Showing captured call transcript.)
             </span>
             <button
               type="button"
               onClick={clearAiError}
-              className="font-label text-label-sm text-on-warning-container underline shrink-0"
+              className="font-label text-label-sm text-on-warning-container dark:text-dark-on-tertiary-container underline shrink-0"
             >
               Dismiss
             </button>
@@ -120,8 +122,8 @@ export function CallOutcomeScreen() {
         <main className="flex flex-col gap-gutter-lg md:grid md:grid-cols-12 md:gap-8">
           <div className="md:col-span-6 flex flex-col gap-gutter-lg">
             {/* Summary Card */}
-            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm w-fit">
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container dark:bg-dark-secondary-container text-on-success-container dark:text-dark-on-secondary-container font-label text-label-sm w-fit">
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   check_circle
                 </span>
@@ -137,7 +139,7 @@ export function CallOutcomeScreen() {
 
             {/* Confirmed Commitments */}
             {record.commitments.length > 0 && (
-              <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
                 <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                   Confirmed commitments
                 </h3>
@@ -160,13 +162,13 @@ export function CallOutcomeScreen() {
             )}
 
             {/* Unresolved & Follow-up Actions */}
-            <section className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <section className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Follow-up &amp; unresolved
               </h3>
               <div className="flex items-start gap-gutter-sm">
                 <span
-                  className="material-symbols-outlined text-[20px] text-on-warning-container dark:text-warning-container shrink-0 mt-0.5"
+                  className="material-symbols-outlined text-[20px] text-on-warning-container dark:text-dark-on-tertiary-container shrink-0 mt-0.5"
                   aria-hidden="true"
                 >
                   info
@@ -181,8 +183,8 @@ export function CallOutcomeScreen() {
                   onClick={handleAddToCalendar}
                   className={`flex-1 min-h-[48px] px-4 rounded-full font-label text-label-md inline-flex items-center justify-center gap-1.5 transition-colors ${
                     record.calendarAdded
-                      ? 'bg-success-container text-on-success-container border border-success/30'
-                      : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      ? 'bg-success-container dark:bg-dark-secondary-container text-on-success-container dark:text-dark-on-secondary-container border border-success/30 dark:border-dark-secondary/40'
+                      : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -193,7 +195,7 @@ export function CallOutcomeScreen() {
                 <button
                   type="button"
                   onClick={handleCallBack}
-                  className="min-h-[48px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md inline-flex items-center justify-center"
+                  className="min-h-[48px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md inline-flex items-center justify-center transition-colors"
                 >
                   Call back
                 </button>
@@ -202,7 +204,7 @@ export function CallOutcomeScreen() {
           </div>
 
           {/* Full Transcript */}
-          <section className="md:col-span-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md h-fit">
+          <section className="md:col-span-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md h-fit">
             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
               Full call transcript
             </h3>

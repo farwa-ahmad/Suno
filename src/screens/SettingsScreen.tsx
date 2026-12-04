@@ -23,7 +23,7 @@ export function SettingsScreen() {
             type="button"
             onClick={goBack}
             aria-label="Back to Home"
-            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container"
+            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               arrow_back
@@ -36,8 +36,47 @@ export function SettingsScreen() {
 
         <main className="flex flex-col gap-gutter-lg md:grid md:grid-cols-12 md:gap-8">
           <div className="md:col-span-6 flex flex-col gap-gutter-lg">
+            {/* Appearance (Dark / Light) */}
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Appearance
+              </h2>
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  aria-pressed={theme === 'dark'}
+                  className={`min-h-[48px] rounded-full font-label text-label-md inline-flex items-center justify-center gap-1.5 transition-colors ${
+                    theme === 'dark'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    dark_mode
+                  </span>
+                  <span>Dark mode</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  aria-pressed={theme === 'light'}
+                  className={`min-h-[48px] rounded-full font-label text-label-md inline-flex items-center justify-center gap-1.5 transition-colors ${
+                    theme === 'light'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    light_mode
+                  </span>
+                  <span>Light mode</span>
+                </button>
+              </div>
+            </section>
+
             {/* Language & RTL Layout */}
-            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Language &amp; layout direction
               </h2>
@@ -48,7 +87,7 @@ export function SettingsScreen() {
                   className={`min-h-[48px] rounded-full font-label text-label-md transition-colors ${
                     lang === 'en'
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
                   }`}
                 >
                   English (LTR)
@@ -59,7 +98,7 @@ export function SettingsScreen() {
                   className={`min-h-[48px] rounded-full font-label text-label-md font-urdu transition-colors ${
                     lang === 'ur'
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
                   }`}
                 >
                   اردو (RTL)
@@ -68,7 +107,7 @@ export function SettingsScreen() {
             </section>
 
             {/* Voice Preferences */}
-            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Spoken voice preferences
               </h2>
@@ -79,7 +118,7 @@ export function SettingsScreen() {
                 <select
                   value={settings.voicePersona}
                   onChange={(e) => updateSettings({ voicePersona: e.target.value })}
-                  className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-primary dark:text-dark-primary"
+                  className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-primary dark:text-dark-primary focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
                 >
                   {personas.map((p) => (
                     <option key={p} value={p}>
@@ -95,7 +134,7 @@ export function SettingsScreen() {
                 <select
                   value={settings.speakingPace}
                   onChange={(e) => updateSettings({ speakingPace: e.target.value })}
-                  className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
                 >
                   {paces.map((p) => (
                     <option key={p} value={p}>
@@ -112,52 +151,15 @@ export function SettingsScreen() {
                   type="checkbox"
                   checked={settings.speakAloudWithBrowserTts}
                   onChange={(e) => updateSettings({ speakAloudWithBrowserTts: e.target.checked })}
-                  className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                  className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>
-            </section>
-
-            {/* Appearance */}
-            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Display contrast theme
-              </h2>
-              <div className="grid grid-cols-2 gap-gutter-sm">
-                <button
-                  type="button"
-                  onClick={() => setTheme('light')}
-                  className={`min-h-[44px] rounded-full font-label text-label-md inline-flex items-center justify-center gap-1.5 ${
-                    theme === 'light'
-                      ? 'bg-light-primary text-light-on-primary'
-                      : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    light_mode
-                  </span>
-                  Light
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTheme('dark')}
-                  className={`min-h-[44px] rounded-full font-label text-label-md inline-flex items-center justify-center gap-1.5 ${
-                    theme === 'dark'
-                      ? 'bg-dark-primary text-dark-on-primary'
-                      : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    dark_mode
-                  </span>
-                  Dark
-                </button>
-              </div>
             </section>
           </div>
 
           <div className="md:col-span-6 flex flex-col gap-gutter-lg">
             {/* Accessibility & Visual Notifications */}
-            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Visual &amp; haptic alerts
               </h2>
@@ -169,7 +171,7 @@ export function SettingsScreen() {
                   type="checkbox"
                   checked={settings.cameraFlashAlert}
                   onChange={(e) => updateSettings({ cameraFlashAlert: e.target.checked })}
-                  className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                  className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>
               <label className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm cursor-pointer">
@@ -180,13 +182,13 @@ export function SettingsScreen() {
                   type="checkbox"
                   checked={settings.strongVibrationPause}
                   onChange={(e) => updateSettings({ strongVibrationPause: e.target.checked })}
-                  className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                  className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>
             </section>
 
             {/* Privacy & Usage Limits */}
-            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Privacy &amp; usage limits
               </h2>
@@ -212,13 +214,13 @@ export function SettingsScreen() {
                   type="checkbox"
                   checked={settings.saveTranscripts30Days}
                   onChange={(e) => updateSettings({ saveTranscripts30Days: e.target.checked })}
-                  className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                  className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>
             </section>
 
             {/* Destructive Data Deletion (isolated at bottom) */}
-            <section className="rounded-lg bg-light-error-container/40 dark:bg-dark-error-container/30 border border-light-error/30 p-gutter-lg flex flex-col gap-gutter-sm">
+            <section className="rounded-lg bg-light-error-container/40 dark:bg-dark-error-container/40 border border-light-error/30 dark:border-dark-error/30 p-gutter-lg flex flex-col gap-gutter-sm">
               <h2 className="font-title text-title-md text-light-on-error-container dark:text-dark-on-error-container">
                 Data &amp; account deletion
               </h2>
@@ -229,7 +231,7 @@ export function SettingsScreen() {
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="min-h-[48px] px-5 rounded-full bg-light-error text-light-on-error font-label text-label-lg w-fit mt-1"
+                  className="min-h-[48px] px-5 rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-lg w-fit mt-1"
                 >
                   Delete all my data
                 </button>
@@ -241,14 +243,14 @@ export function SettingsScreen() {
                       setConfirmDelete(false);
                       resetAllData();
                     }}
-                    className="min-h-[44px] px-5 rounded-full bg-light-error text-light-on-error font-label text-label-md"
+                    className="min-h-[44px] px-5 rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-md"
                   >
                     Confirm permanent erase
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="min-h-[44px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant font-label text-label-md"
+                    className="min-h-[44px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md"
                   >
                     Cancel
                   </button>

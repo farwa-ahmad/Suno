@@ -39,7 +39,7 @@ export function HomeScreen() {
     if (tone === 'tertiary') {
       return 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container';
     }
-    return 'bg-light-primary-container text-light-on-primary-container';
+    return 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container';
   };
 
   return (
@@ -51,24 +51,24 @@ export function HomeScreen() {
           {incomingCall.active ? (
             <section
               aria-label="Active incoming call alert"
-              className="rounded-lg bg-warning-container border-2 border-warning p-gutter-lg flex flex-col gap-gutter-md"
+              className="rounded-lg bg-warning-container dark:bg-dark-tertiary-container border-2 border-warning dark:border-dark-tertiary p-gutter-lg flex flex-col gap-gutter-md"
             >
               <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-on-warning-container">
+                <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-on-warning-container dark:text-dark-on-tertiary-container">
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     ring_volume
                   </span>
                   <span>{t.incomingBannerTitle}</span>
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-mono-sm text-on-warning-container tabular-nums">
+                  <span className="font-mono text-mono-sm text-on-warning-container dark:text-dark-on-tertiary-container tabular-nums">
                     {t.incomingRinging}
                   </span>
                   <button
                     type="button"
                     onClick={dismissIncomingCall}
                     aria-label="Dismiss visual alert"
-                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-on-warning-container hover:bg-warning/10"
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-on-warning-container dark:text-dark-on-tertiary-container hover:bg-warning/10 dark:hover:bg-dark-tertiary/15"
                   >
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                       close
@@ -78,15 +78,20 @@ export function HomeScreen() {
               </div>
               <div className="flex items-center justify-between gap-gutter-md">
                 <div className="flex flex-col">
-                  <h2 className="font-title text-title-lg text-on-warning-container">{incomingCall.contactName}</h2>
-                  <span dir="ltr" className="font-mono text-mono-sm text-on-warning-container tabular-nums">
+                  <h2 className="font-title text-title-lg text-on-warning-container dark:text-dark-on-tertiary-container">
+                    {incomingCall.contactName}
+                  </h2>
+                  <span
+                    dir="ltr"
+                    className="font-mono text-mono-sm text-on-warning-container dark:text-dark-on-tertiary-container tabular-nums"
+                  >
                     {incomingCall.contactNumber}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate('incoming')}
-                  className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shrink-0 hover:bg-light-primary-container"
+                  className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg shrink-0 hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container"
                 >
                   <span>{t.openBtn}</span>
                 </button>
@@ -108,7 +113,7 @@ export function HomeScreen() {
                   triggerIncomingCall();
                   navigate('incoming');
                 }}
-                className="min-h-[44px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-primary dark:text-dark-primary shrink-0 hover:bg-light-surface-container"
+                className="min-h-[44px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-primary dark:text-dark-primary shrink-0 hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
               >
                 Test alert
               </button>
@@ -120,7 +125,7 @@ export function HomeScreen() {
             <button
               type="button"
               onClick={() => navigate('dialer')}
-              className="rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-[120px] hover:bg-light-primary-container text-start transition-colors"
+              className="rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-[120px] hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container text-start transition-colors"
             >
               <span className="material-symbols-outlined text-[26px]" aria-hidden="true">
                 dialpad
@@ -134,7 +139,7 @@ export function HomeScreen() {
             <button
               type="button"
               onClick={() => navigate('delegate')}
-              className="rounded-lg bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-secondary/25 p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-[120px] hover:bg-light-secondary hover:text-light-on-secondary text-start transition-colors"
+              className="rounded-lg bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-secondary/25 dark:border-dark-secondary/25 p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-[120px] hover:bg-light-secondary dark:hover:bg-dark-secondary hover:text-light-on-secondary dark:hover:text-dark-on-secondary text-start transition-colors"
             >
               <span className="material-symbols-outlined text-[26px]" aria-hidden="true">
                 smart_toy
@@ -147,7 +152,7 @@ export function HomeScreen() {
           </section>
 
           {/* Interactive Demo Presets Strip (for testing all Stitch Dynamic AI Cards) */}
-          <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
                 Live call scenarios
@@ -160,7 +165,7 @@ export function HomeScreen() {
               <button
                 type="button"
                 onClick={() => loadScenarioPreset('aga_khan')}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-start hover:border-light-primary flex items-center gap-2"
+                className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface text-start hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                   local_hospital
@@ -170,7 +175,7 @@ export function HomeScreen() {
               <button
                 type="button"
                 onClick={() => loadScenarioPreset('daraz_courier')}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-start hover:border-light-primary flex items-center gap-2"
+                className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface text-start hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px] text-light-secondary dark:text-dark-secondary" aria-hidden="true">
                   local_shipping
@@ -180,7 +185,7 @@ export function HomeScreen() {
               <button
                 type="button"
                 onClick={() => loadScenarioPreset('kelectric_input')}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-start hover:border-light-primary flex items-center gap-2"
+                className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface text-start hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px] text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">
                   bolt
@@ -190,9 +195,9 @@ export function HomeScreen() {
               <button
                 type="button"
                 onClick={() => loadScenarioPreset('urdu_plumber')}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-start hover:border-light-primary flex items-center gap-2"
+                className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface text-start hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px] text-warning" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px] text-warning dark:text-dark-tertiary" aria-hidden="true">
                   translate
                 </span>
                 <span className="font-label text-label-md font-urdu truncate">اردو پلمبر کال</span>
@@ -224,7 +229,7 @@ export function HomeScreen() {
                   key={contact.id}
                   type="button"
                   onClick={() => handleQuickContactClick(contact)}
-                  className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center text-center gap-gutter-sm min-h-[104px] justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors"
+                  className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center text-center gap-gutter-sm min-h-[104px] justify-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors"
                 >
                   <div
                     className={`w-11 h-11 rounded-full flex items-center justify-center font-title text-title-md ${avatarColor(
@@ -262,7 +267,7 @@ export function HomeScreen() {
                   key={call.id}
                   type="button"
                   onClick={() => openCallOutcome(call.id)}
-                  className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container text-start transition-colors"
+                  className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-start transition-colors"
                 >
                   <div className="flex flex-col gap-gutter-xs min-w-0">
                     <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
@@ -275,7 +280,7 @@ export function HomeScreen() {
                   <span
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm shrink-0 ${
                       call.badgeVariant === 'success'
-                        ? 'bg-success-container text-on-success-container'
+                        ? 'bg-success-container dark:bg-dark-secondary-container text-on-success-container dark:text-dark-on-secondary-container'
                         : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant'
                     }`}
                   >

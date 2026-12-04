@@ -47,7 +47,7 @@ export function HumanApprovalScreen() {
               type="button"
               onClick={() => navigate('active-call')}
               aria-label="Back to active call"
-              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant"
+              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
             >
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 arrow_back
@@ -57,7 +57,7 @@ export function HumanApprovalScreen() {
               <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 {contactName}
               </span>
-              <span className="font-mono text-mono-sm text-on-warning-container dark:text-warning-container tabular-nums">
+              <span className="font-mono text-mono-sm text-on-warning-container dark:text-dark-on-tertiary-container tabular-nums">
                 Call paused · {elapsed}
               </span>
             </div>
@@ -67,7 +67,7 @@ export function HumanApprovalScreen() {
           {/* Live Conversation Context Strip */}
           <section
             aria-label="Recent conversation context"
-            className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs"
+            className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs"
           >
             <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-1">
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
@@ -81,9 +81,9 @@ export function HumanApprovalScreen() {
           </section>
 
           {/* Proposed Commitment Card */}
-          <main className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-2 border-warning p-gutter-lg flex flex-col gap-gutter-lg">
+          <main className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-2 border-warning dark:border-dark-tertiary p-gutter-lg flex flex-col gap-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
-              <span className="inline-flex items-center gap-1 font-label text-label-sm text-on-warning-container bg-warning-container px-2.5 py-1 rounded-full w-fit">
+              <span className="inline-flex items-center gap-1 font-label text-label-sm text-on-warning-container dark:text-dark-on-tertiary-container bg-warning-container dark:bg-dark-tertiary-container px-2.5 py-1 rounded-full w-fit">
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   verified_user
                 </span>
@@ -139,7 +139,7 @@ export function HumanApprovalScreen() {
                 value={alternativeText}
                 onChange={(e) => setAlternativeText(e.target.value)}
                 placeholder="e.g. Ask for 4:45 PM or Friday morning"
-                className="min-h-[48px] w-full rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline px-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                className="min-h-[48px] w-full rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline dark:border-dark-outline px-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 focus:outline-none"
               />
             </label>
           </main>
@@ -151,7 +151,7 @@ export function HumanApprovalScreen() {
             type="button"
             disabled={aiLoading}
             onClick={() => void handleApprove()}
-            className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-6 py-3 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-6 py-3 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               check_circle
@@ -163,7 +163,7 @@ export function HumanApprovalScreen() {
               type="button"
               disabled={aiLoading}
               onClick={() => void handleSendAlternative()}
-              className="min-h-[48px] px-4 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md inline-flex items-center justify-center disabled:opacity-50"
+              className="min-h-[48px] px-4 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md inline-flex items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-50"
             >
               Send alternative
             </button>

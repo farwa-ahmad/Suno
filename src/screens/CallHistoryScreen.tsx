@@ -37,15 +37,15 @@ export function CallHistoryScreen() {
   const badgeStyle = (variant: CallRecord['badgeVariant']) => {
     switch (variant) {
       case 'success':
-        return 'bg-success-container text-on-success-container';
+        return 'bg-success-container dark:bg-dark-secondary-container text-on-success-container dark:text-dark-on-secondary-container';
       case 'secondary':
         return 'bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container';
       case 'warning':
-        return 'bg-warning-container text-on-warning-container';
+        return 'bg-warning-container dark:bg-dark-tertiary-container text-on-warning-container dark:text-dark-on-tertiary-container';
       case 'error':
         return 'bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container';
       default:
-        return 'bg-light-surface-container text-light-on-surface-variant';
+        return 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant';
     }
   };
 
@@ -78,7 +78,7 @@ export function CallHistoryScreen() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search transcripts, callers, numbers"
-              className="min-h-[48px] w-full rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant ps-11 pe-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+              className="min-h-[48px] w-full rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant ps-11 pe-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 focus:outline-none"
             />
           </div>
         </label>
@@ -99,10 +99,10 @@ export function CallHistoryScreen() {
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`min-h-[40px] px-4 rounded-full font-label text-label-md whitespace-nowrap transition-colors ${
+                  className={`min-h-[40px] px-4 rounded-full font-label text-label-md whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                    : 'bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                    : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
                 }`}
               >
                 {label}
@@ -113,18 +113,20 @@ export function CallHistoryScreen() {
 
         {/* Call List */}
         {filteredCalls.length === 0 ? (
-          <div className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
-            <span className="material-symbols-outlined text-[32px] text-light-on-surface-variant" aria-hidden="true">
+          <div className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+            <span className="material-symbols-outlined text-[32px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">
               history
             </span>
-            <p className="font-title text-title-md">No calls match your filter</p>
+            <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              No calls match your filter
+            </p>
             <button
               type="button"
               onClick={() => {
                 setFilter('all');
                 setSearchQuery('');
               }}
-              className="min-h-[40px] px-4 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-md"
+              className="min-h-[40px] px-4 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md transition-colors"
             >
               Reset filters
             </button>
@@ -138,7 +140,7 @@ export function CallHistoryScreen() {
                   key={call.id}
                   type="button"
                   onClick={() => handleCallCardClick(call)}
-                  className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container text-start transition-colors"
+                  className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-start transition-colors"
                 >
                   <div className="flex items-start justify-between gap-gutter-sm w-full">
                     <div className="flex items-center gap-gutter-sm min-w-0">

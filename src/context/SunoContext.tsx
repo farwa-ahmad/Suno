@@ -94,13 +94,16 @@ function loadInitialState(): PersistedState {
     // ignore storage errors
   }
 
+  const prefersDark =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+
   return {
     isAuthenticated: false,
     userName: 'Bilal Ahmed',
     userPhone: '+92 300 8249103',
     userCity: 'Karachi (Clifton Block 4)',
     lang: 'en',
-    theme: 'light',
+    theme: prefersDark ? 'dark' : 'light',
     contacts: SEED_CONTACTS,
     callHistory: SEED_CALL_HISTORY,
     memoryChips: SEED_MEMORY_CHIPS,

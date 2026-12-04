@@ -26,7 +26,7 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
       <div className="max-w-6xl mx-auto md:flex md:min-h-screen">
         {/* Desktop Navigation Sidebar Rail (hidden on mobile so mobile stays exact 390px design) */}
         {showNav && (
-          <aside className="hidden md:flex md:w-64 lg:w-72 md:shrink-0 md:flex-col md:justify-between border-e border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6">
+          <aside className="hidden md:flex md:w-64 lg:w-72 md:shrink-0 md:flex-col md:justify-between border-e border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-6">
             <div className="flex flex-col gap-8">
               {/* Brand */}
               <div className="flex items-center gap-3">
@@ -58,7 +58,7 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
                       className={`min-h-[48px] px-4 rounded-lg flex items-center gap-3 font-label text-label-lg transition-colors text-start whitespace-nowrap ${
                         active
                           ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low'
                       }`}
                     >
                       <span
@@ -79,7 +79,7 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
                   className={`min-h-[48px] px-4 rounded-lg flex items-center gap-3 font-label text-label-lg transition-colors text-start whitespace-nowrap ${
                     screen === 'settings'
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low'
                   }`}
                 >
                   <span
@@ -104,7 +104,7 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
                     triggerIncomingCall();
                     navigate('incoming');
                   }}
-                  className="min-h-[44px] px-3.5 rounded-full bg-warning-container text-on-warning-container border border-warning/30 font-label text-label-md flex items-center justify-center gap-2 hover:opacity-90 whitespace-nowrap"
+                  className="min-h-[44px] px-3.5 rounded-full bg-warning-container dark:bg-dark-tertiary-container text-on-warning-container dark:text-dark-on-tertiary-container border border-warning/30 dark:border-dark-tertiary/40 font-label text-label-md flex items-center justify-center gap-2 hover:opacity-90 whitespace-nowrap"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     ring_volume
@@ -147,7 +147,7 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
                   type="button"
                   onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
                   aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-                  className="w-10 h-10 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container"
+                  className="w-10 h-10 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     {theme === 'light' ? 'dark_mode' : 'light_mode'}
@@ -179,16 +179,28 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
                     </span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('settings')}
-                  aria-label={t.navSettings}
-                  className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container"
-                >
-                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                    settings
-                  </span>
-                </button>
+                <div className="flex items-center gap-gutter-sm">
+                  <button
+                    type="button"
+                    onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                    aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                    className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                  >
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      {theme === 'light' ? 'dark_mode' : 'light_mode'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('settings')}
+                    aria-label={t.navSettings}
+                    className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                  >
+                    <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                      settings
+                    </span>
+                  </button>
+                </div>
               </header>
             )}
 
@@ -199,7 +211,7 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
           {showNav && (
             <nav
               aria-label="Main navigation"
-              className="md:hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-sm grid grid-cols-4 gap-gutter-xs z-20"
+              className="md:hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-sm grid grid-cols-4 gap-gutter-xs z-20"
             >
               {navItems.map((item) => {
                 const active = screen === item.id;
@@ -211,8 +223,8 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
                     aria-current={active ? 'page' : undefined}
                     className={`min-h-[52px] rounded-lg flex flex-col items-center justify-center gap-1 transition-colors ${
                       active
-                        ? 'text-light-primary dark:text-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container'
-                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+                        ? 'text-light-primary dark:text-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container-low'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low'
                     }`}
                   >
                     <span

@@ -53,7 +53,7 @@ export function DelegateCallScreen() {
               type="button"
               onClick={goBack}
               aria-label="Back to Home"
-              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container shrink-0"
+              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
             >
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 arrow_back
@@ -80,7 +80,7 @@ export function DelegateCallScreen() {
                   type="text"
                   value={delegateDraft.recipient}
                   onChange={(e) => setDelegateDraft((prev) => ({ ...prev, recipient: e.target.value }))}
-                  className="min-h-[48px] w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline px-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                  className="min-h-[48px] w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline dark:border-dark-outline px-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 focus:outline-none"
                 />
               </label>
 
@@ -91,7 +91,7 @@ export function DelegateCallScreen() {
                     key={c.id}
                     type="button"
                     onClick={() => prefillDelegateFromContact(c)}
-                    className="min-h-[36px] px-3 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap hover:border-light-primary"
+                    className="min-h-[36px] px-3 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap hover:border-light-primary dark:hover:border-dark-primary"
                   >
                     {c.name}
                   </button>
@@ -107,7 +107,7 @@ export function DelegateCallScreen() {
                   rows={4}
                   value={delegateDraft.task}
                   onChange={(e) => setDelegateDraft((prev) => ({ ...prev, task: e.target.value }))}
-                  className="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline px-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                  className="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline dark:border-dark-outline px-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 focus:outline-none"
                 />
               </label>
 
@@ -127,7 +127,7 @@ export function DelegateCallScreen() {
                         className={`min-h-[48px] rounded-full font-label text-label-md transition-colors ${
                           active
                             ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                            : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                            : 'bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
                         }`}
                       >
                         {l}
@@ -140,7 +140,7 @@ export function DelegateCallScreen() {
 
             <div className="md:col-span-5 flex flex-col gap-gutter-lg">
               {/* Personal Context from Memory */}
-              <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="flex items-center justify-between">
                   <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                     Personal context to include
@@ -158,14 +158,14 @@ export function DelegateCallScreen() {
                         className={`inline-flex items-center gap-2 min-h-[40px] px-3 rounded-full font-label text-label-md cursor-pointer transition-colors ${
                           checked
                             ? 'bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container'
-                            : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                            : 'bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleMemoryId(chip.id)}
-                          className="w-4 h-4 rounded text-light-secondary focus:ring-light-secondary"
+                          className="w-4 h-4 rounded text-light-secondary dark:text-dark-secondary focus:ring-light-secondary dark:focus:ring-dark-secondary"
                         />
                         <span>{chip.label}</span>
                       </label>
@@ -175,7 +175,7 @@ export function DelegateCallScreen() {
               </section>
 
               {/* Constraints & Disclosure Permissions */}
-              <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
                 <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                   Guardrails &amp; disclosure
                 </h2>
@@ -195,7 +195,7 @@ export function DelegateCallScreen() {
                     onChange={(e) =>
                       setDelegateDraft((prev) => ({ ...prev, requireApprovalAbove2000: e.target.checked }))
                     }
-                    className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                    className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                   />
                 </label>
 
@@ -214,7 +214,7 @@ export function DelegateCallScreen() {
                     onChange={(e) =>
                       setDelegateDraft((prev) => ({ ...prev, discloseAiGreeting: e.target.checked }))
                     }
-                    className="w-5 h-5 rounded text-light-primary focus:ring-light-primary"
+                    className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                   />
                 </label>
               </section>
@@ -222,7 +222,7 @@ export function DelegateCallScreen() {
               <button
                 type="button"
                 onClick={handleStartDelegatedCall}
-                className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-6 py-3 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container"
+                className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-6 py-3 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   smart_toy
