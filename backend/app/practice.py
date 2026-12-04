@@ -66,7 +66,9 @@ Rules:
    - variant "numeric_datetime": a number plus a date and time.
    - variant "memory_disclosure": asking to share one saved detail.
    - variant "approval": approve or refuse one offer; fill approvalDetails.
-4. Keep every message short and realistic for a phone caption screen."""
+4. Keep every message short and realistic for a phone caption screen.
+5. Set needsInteraction only when rule 3 applies: never for a greeting, small talk or anything Suno can answer itself.
+   A card must be complete: a title, and its options (2-4 for "choice") or its details."""
 
 TURN_SCHEMA = {
     "type": "object",
@@ -147,6 +149,23 @@ def _live() -> bool:
     return settings.gemini_ready and not settings.simulate_calls
 
 
+def _drop_incomplete_card(turn: dict) -> dict:
+    """Shows a card only when it is complete; otherwise the practice call simply carries on."""
+    card = turn.get("interactionCard") or {}
+    variant = card.get("variant")
+    options = [o for o in (card.get("options") or []) if isinstance(o, dict) and str(o.get("label") or "").strip()]
+    complete = bool(str(card.get("title") or "").strip()) and (
+        (variant == "choice" and len(options) >= 2)
+        or (variant == "multi_choice_input" and len(options) >= 1)
+        or (variant == "approval" and bool(card.get("approvalDetails")))
+        or variant in ("numeric_datetime", "memory_disclosure")
+    )
+    if not complete:
+        turn["needsInteraction"] = False
+        turn.pop("interactionCard", None)
+    return turn
+
+
 @router.post("/api/call/turn")
 async def practice_turn(body: TurnRequest, uid: str = Depends(current_user)) -> dict:
     _rate_limit(uid)
@@ -167,7 +186,7 @@ async def practice_turn(body: TurnRequest, uid: str = Depends(current_user)) -> 
         ensure_ascii=False,
     )
     try:
-        return await generate_json(get_settings().text_model, TURN_SYSTEM, prompt, TURN_SCHEMA)
+        return _drop_incomplete_card(await generate_json(get_settings().text_model, TURN_SYSTEM, prompt, TURN_SCHEMA))
     except Exception as exc:  # noqa: BLE001
         log.exception("practice turn failed")
         raise HTTPException(status_code=502, detail="The practice caller didn't answer. Tap Retry.") from exc

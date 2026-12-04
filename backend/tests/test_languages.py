@@ -102,3 +102,15 @@ def test_a_refused_persona_voice_falls_back_to_the_default_voice(monkeypatch):
     assert asyncio.run(open_once()) == "live-session"
     assert tried == [None, get_settings().live_voice]
     assert bridge._language_tier == 0  # a refused voice says nothing about the language list
+
+
+def test_practice_calls_only_show_complete_cards():
+    from app.practice import _drop_incomplete_card
+
+    empty = _drop_incomplete_card({"needsInteraction": True, "interactionCard": {"variant": "choice", "options": []}})
+    assert empty["needsInteraction"] is False and "interactionCard" not in empty  # the "Decline"-only card
+    one = _drop_incomplete_card({"needsInteraction": True, "interactionCard": {"variant": "choice", "title": "Which slot?", "options": [{"label": "3 PM", "summary": "3 PM"}]}})
+    assert one["needsInteraction"] is False
+    good = {"needsInteraction": True, "interactionCard": {"variant": "choice", "title": "Which slot?",
+            "options": [{"label": "3 PM", "summary": "3 PM"}, {"label": "5 PM", "summary": "5 PM"}]}}
+    assert _drop_incomplete_card(good)["needsInteraction"] is True
