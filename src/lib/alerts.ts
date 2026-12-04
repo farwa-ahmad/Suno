@@ -114,11 +114,12 @@ export function startRinging(options: { flash: boolean }): void {
 }
 
 export function stopRinging(): void {
+  const wasRinging = ringInterval !== undefined;
   window.clearInterval(ringInterval);
   window.clearTimeout(ringTimeout);
   ringInterval = undefined;
   ringTimeout = undefined;
-  vibrate(0);
+  if (wasRinging) vibrate(0); // Chrome logs an error for vibrate() before the first tap
   stopTorchBlink();
 }
 
