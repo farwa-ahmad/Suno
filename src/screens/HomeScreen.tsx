@@ -101,10 +101,10 @@ export function HomeScreen() {
             <section className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                  Visual &amp; haptic alerts ready
+                  {t.alertsReadyTitle}
                 </span>
                 <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Incoming calls flash &amp; vibrate automatically
+                  {t.alertsReadySub}
                 </span>
               </div>
               <button
@@ -115,7 +115,7 @@ export function HomeScreen() {
                 }}
                 className="min-h-[44px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-primary dark:text-dark-primary shrink-0 hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
               >
-                Test alert
+                {t.testAlertBtn}
               </button>
             </section>
           )}
@@ -155,10 +155,10 @@ export function HomeScreen() {
           <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-                Live call scenarios
+                {t.liveScenariosTitle}
               </h2>
               <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Interactive AI cards
+                {t.liveScenariosSub}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-gutter-sm">
@@ -170,7 +170,7 @@ export function HomeScreen() {
                 <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                   local_hospital
                 </span>
-                <span className="font-label text-label-md truncate">Aga Khan Slot</span>
+                <span className="font-label text-label-md truncate">{t.scenarioAgaKhan}</span>
               </button>
               <button
                 type="button"
@@ -180,7 +180,7 @@ export function HomeScreen() {
                 <span className="material-symbols-outlined text-[18px] text-light-secondary dark:text-dark-secondary" aria-hidden="true">
                   local_shipping
                 </span>
-                <span className="font-label text-label-md truncate">Daraz Courier</span>
+                <span className="font-label text-label-md truncate">{t.scenarioDaraz}</span>
               </button>
               <button
                 type="button"
@@ -190,7 +190,7 @@ export function HomeScreen() {
                 <span className="material-symbols-outlined text-[18px] text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">
                   bolt
                 </span>
-                <span className="font-label text-label-md truncate">K-Electric 118</span>
+                <span className="font-label text-label-md truncate">{t.scenarioKelectric}</span>
               </button>
               <button
                 type="button"
@@ -200,7 +200,7 @@ export function HomeScreen() {
                 <span className="material-symbols-outlined text-[18px] text-warning dark:text-dark-tertiary" aria-hidden="true">
                   translate
                 </span>
-                <span className="font-label text-label-md font-urdu truncate">اردو پلمبر کال</span>
+                <span className="font-label text-label-md font-urdu truncate">{t.scenarioUrduPlumber}</span>
               </button>
             </div>
           </section>
@@ -287,7 +287,7 @@ export function HomeScreen() {
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                       {call.badgeIcon}
                     </span>
-                    {call.badgeVariant === 'success' ? 'Confirmed' : call.duration}
+                    {call.badgeVariant === 'success' ? t.statusConfirmed : call.duration}
                   </span>
                 </button>
               ))}

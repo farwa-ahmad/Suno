@@ -7,6 +7,7 @@ import {
   SEED_SETTINGS,
   createInitialAgaKhanCall,
   createScenarioCall,
+  getPresetCards,
 } from '../data/seedData';
 import { TRANSLATIONS, Translations } from '../data/translations';
 import { api, initAuth, numberKey, prettyNumber, streamUrl } from '../lib/api';
@@ -406,7 +407,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     discloseAiGreeting: true,
   });
 
-  const [activeCall, setActiveCall] = useState<ActiveCallSession | null>(() => createInitialAgaKhanCall());
+  const [activeCall, setActiveCall] = useState<ActiveCallSession | null>(() => createInitialAgaKhanCall(initial.lang));
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [serverReady, setServerReady] = useState(false);
@@ -513,6 +514,32 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
 
   const setLang = useCallback((nextLang: LanguageCode) => {
     setLangState(nextLang);
+    setActiveCall((prev) => {
+      if (!prev || !prev.activeCard) return prev;
+      const cards = getPresetCards(nextLang);
+      const keyByCardId: Record<string, keyof typeof cards> = {
+        'card-aga-khan': 'aga_khan',
+        'card-daraz': 'daraz_courier',
+        'card-kelectric': 'kelectric_input',
+        'card-memory-check': 'memory_disclosure',
+        'card-urdu-plumber': 'urdu_plumber',
+      };
+      const presetKey = keyByCardId[prev.activeCard.id];
+      if (!presetKey) return prev;
+      const localized =
+        presetKey === 'aga_khan'
+          ? createInitialAgaKhanCall(nextLang)
+          : createScenarioCall(
+              presetKey as 'daraz_courier' | 'kelectric_input' | 'memory_disclosure' | 'urdu_plumber',
+              nextLang
+            );
+      return {
+        ...prev,
+        contactName: localized.contactName,
+        lastHeardQuote: localized.lastHeardQuote,
+        activeCard: cards[presetKey],
+      };
+    });
   }, []);
 
   const setTheme = useCallback((nextTheme: 'light' | 'dark') => {
@@ -1001,7 +1028,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
             nextEntries.push({
               id: `ai-${Date.now() + 1}`,
               speaker: 'ai',
-              speakerLabel: `Suno AI (Spoken aloud) · ${timeStr}`,
+              speakerLabel: `${lang === 'ur' ? 'سُنو اے آئی (بلند آواز میں)' : 'Suno AI (Spoken aloud)'} · ${timeStr}`,
               timestamp: timeStr,
               textEn: `"${data.aiSpokenReply.replace(/^"|"$/g, '')}"`,
             });
@@ -1060,6 +1087,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       delegateDraft.discloseAiGreeting,
       delegateDraft.requireApprovalAbove2000,
       delegateDraft.selectedMemoryIds,
+      lang,
       memoryChips,
     ]
   );
@@ -1068,13 +1096,13 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     (presetKey: 'aga_khan' | 'daraz_courier' | 'kelectric_input' | 'memory_disclosure' | 'urdu_plumber') => {
       setAiError(null);
       if (presetKey === 'aga_khan') {
-        setActiveCall(createInitialAgaKhanCall());
+        setActiveCall(createInitialAgaKhanCall(lang));
       } else {
-        setActiveCall(createScenarioCall(presetKey));
+        setActiveCall(createScenarioCall(presetKey, lang));
       }
       setScreen('active-call');
     },
-    []
+    [lang]
   );
 
   const startLiveCall = useCallback(
@@ -1107,7 +1135,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         (params.contactName.toLowerCase().includes('aga khan') || params.contactNumber.includes('111 911 911')) &&
         params.taskPrompt?.includes('Dr. Tariq')
       ) {
-        const seeded = createInitialAgaKhanCall();
+        const seeded = createInitialAgaKhanCall(lang);
         setActiveCall(seeded);
         navigate('active-call');
         return;
@@ -1121,7 +1149,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
 
       const newSession: ActiveCallSession = {
         id: `active-${Date.now()}`,
-        contactName: params.contactName || 'Unknown Caller',
+        contactName: params.contactName || (lang === 'ur' ? 'نامعلوم کالر' : 'Unknown Caller'),
         contactNumber: params.contactNumber,
         mode: params.mode,
         language: params.language ?? 'Urdu + Eng',
@@ -1129,17 +1157,24 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         elapsedSeconds: 4,
         isPaused: false,
         isTakenOver: false,
-        lastHeardQuote: 'Call connected. Listening for live speech...',
+        lastHeardQuote:
+          lang === 'ur'
+            ? 'کال منسلک ہو گئی۔ براہِ راست گفتگو سنی جا رہی ہے...'
+            : 'Call connected. Listening for live speech...',
         transcript: [
           {
             id: `sys-${Date.now()}`,
             speaker: 'decision',
             speakerLabel:
               params.mode === 'ai'
-                ? 'Suno AI connected · Disclosed assistant greeting'
+                ? lang === 'ur'
+                  ? 'سُنو اے آئی منسلک · اے آئی تعارف کروا دیا گیا'
+                  : 'Suno AI connected · Disclosed assistant greeting'
+                : lang === 'ur'
+                ? 'اردو اور انگریزی براہِ راست کیپشنز فعال ہیں'
                 : 'Live Urdu & English captions active',
             timestamp: '00:02',
-            textEn: 'Connected',
+            textEn: lang === 'ur' ? 'منسلک' : 'Connected',
           },
         ],
         activeCard: null,
@@ -1154,7 +1189,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
           : `Call just connected in Assisted mode with ${params.contactName}. Generate their opening greeting in English and Urdu.`
       );
     },
-    [attachIncomingCall, callTurnApi, loadScenarioPreset, navigate, startRealCall, userName]
+    [attachIncomingCall, callTurnApi, lang, loadScenarioPreset, navigate, startRealCall, userName]
   );
 
   const sendTypedReply = useCallback(
@@ -1182,7 +1217,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       const userEntry = {
         id: `user-${Date.now()}`,
         speaker: 'user' as const,
-        speakerLabel: `You (Spoken aloud) · ${timeStr}`,
+        speakerLabel: `${lang === 'ur' ? 'آپ (بلند آواز میں)' : 'You (Spoken aloud)'} · ${timeStr}`,
         timestamp: timeStr,
         textEn: text,
       };
@@ -1195,7 +1230,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
 
       await callTurnApi(updatedSession, `The user typed a reply that was spoken aloud on the call: "${text}".`);
     },
-    [callTurnApi, speakTextAloud]
+    [callTurnApi, lang, speakTextAloud]
   );
 
   const requestNextCallerTurn = useCallback(
@@ -1289,14 +1324,26 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
           {
             id: `takeover-${Date.now()}`,
             speaker: 'decision',
-            speakerLabel: nextTakenOver ? 'You took over the call (Assisted captions)' : 'Returned call to Suno AI',
+            speakerLabel: nextTakenOver
+              ? lang === 'ur'
+                ? 'آپ نے کال خود سنبھال لی (معاون کیپشنز)'
+                : 'You took over the call (Assisted captions)'
+              : lang === 'ur'
+              ? 'کال دوبارہ سُنو اے آئی کے حوالے کر دی گئی'
+              : 'Returned call to Suno AI',
             timestamp: timeStr,
-            textEn: nextTakenOver ? 'Manual takeover active' : 'AI agent resumed',
+            textEn: nextTakenOver
+              ? lang === 'ur'
+                ? 'دستی کنٹرول فعال ہے'
+                : 'Manual takeover active'
+              : lang === 'ur'
+              ? 'اے آئی ایجنٹ دوبارہ فعال ہے'
+              : 'AI agent resumed',
           },
         ],
       };
     });
-  }, []);
+  }, [lang]);
 
   const endActiveCall = useCallback(async () => {
     const session = activeCallRef.current;
@@ -1365,25 +1412,32 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       contactNumber: session.contactNumber,
       direction: 'outgoing',
       mode: session.mode,
-      timestampLabel: 'Just now',
+      timestampLabel: lang === 'ur' ? 'ابھی' : 'Just now',
       duration: durationStr,
-      badgeText: outcomeData?.badgeText || (session.mode === 'ai' ? 'Completed' : 'Assisted'),
+      badgeText: outcomeData?.badgeText || (session.mode === 'ai' ? (lang === 'ur' ? 'مکمل' : 'Completed') : (lang === 'ur' ? 'معاون' : 'Assisted')),
       badgeVariant: 'success',
       badgeIcon: session.mode === 'ai' ? 'check_circle' : 'closed_caption',
       shortSummary:
         outcomeData?.outcomeTitle ||
         fallbackCommitments[0]?.text ||
-        `Call with ${session.contactName} (${durationStr})`,
-      outcomeTitle: outcomeData?.outcomeTitle || `Call ended with ${session.contactName}`,
+        `${session.contactName} (${durationStr})`,
+      outcomeTitle:
+        outcomeData?.outcomeTitle ||
+        (lang === 'ur' ? `${session.contactName} کے ساتھ کال ختم ہوئی` : `Call ended with ${session.contactName}`),
       outcomeSummary:
         outcomeData?.summary ||
-        `Call completed in ${session.mode === 'ai' ? 'AI delegated' : 'Assisted captions'} mode over ${durationStr}.`,
+        (lang === 'ur'
+          ? `${durationStr} دورانیے میں ${session.mode === 'ai' ? 'اے آئی کال' : 'معاون کیپشنز'} مکمل ہوئی۔`
+          : `Call completed in ${session.mode === 'ai' ? 'AI delegated' : 'Assisted captions'} mode over ${durationStr}.`),
       commitments:
         outcomeData?.commitments && outcomeData.commitments.length > 0
           ? outcomeData.commitments
           : fallbackCommitments,
       followUpNote:
-        outcomeData?.followUpNote || 'Review transcript below or call back anytime with Suno.',
+        outcomeData?.followUpNote ||
+        (lang === 'ur'
+          ? 'نیچے ٹرانسکرپٹ دیکھیں یا کسی بھی وقت سُنو کے ساتھ دوبارہ کال کریں۔'
+          : 'Review transcript below or call back anytime with Suno.'),
       transcript: session.transcript.map((tr) => ({
         speakerLabel: tr.speakerLabel,
         tone: tr.speaker === 'ai' ? 'primary' : tr.speaker === 'user' || tr.speaker === 'decision' ? 'secondary' : 'surface',
@@ -1399,7 +1453,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     }));
     setActiveCall(null);
     setScreen('call-outcome');
-  }, [navigate, scheduleFinish]);
+  }, [lang, navigate, scheduleFinish]);
 
   const openCallOutcome = useCallback((callId: string) => {
     setSelectedOutcomeId(callId);
@@ -1460,7 +1514,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     setAskBeforeAddress(true);
     setAskBeforeCnic(true);
     setSettings(SEED_SETTINGS);
-    setActiveCall(createInitialAgaKhanCall());
+    setActiveCall(createInitialAgaKhanCall('en'));
     setScreen('onboarding');
   }, []);
 

@@ -109,7 +109,7 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     ring_volume
                   </span>
-                  <span>Simulate incoming call</span>
+                  <span>{t.simulateIncomingCall}</span>
                 </button>
               )}
 

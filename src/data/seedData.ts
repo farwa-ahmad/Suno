@@ -4,6 +4,7 @@ import {
   CallingPreference,
   Contact,
   DynamicInteractionCard,
+  LanguageCode,
   MemoryContextChip,
   SunoSettings,
 } from '../types/suno';
@@ -239,6 +240,103 @@ export const SEED_SETTINGS: SunoSettings = {
   speakAloudWithBrowserTts: true,
 };
 
+export function getPresetCards(lang: LanguageCode = 'en'): Record<string, DynamicInteractionCard> {
+  if (lang === 'ur') {
+    return {
+      aga_khan: {
+        id: 'card-aga-khan',
+        variant: 'choice',
+        badgeText: 'وقت منتخب کریں اور فیس منظور کریں',
+        badgeIcon: 'touch_app',
+        title: 'سُنو جمعرات کا کون سا وقت کنفرم کرے؟',
+        description:
+          'اس میں استقبالیہ پر 2,500 روپے کی فیس شامل ہے (آپ کی 2,000 روپے کی خودکار حد سے زیادہ)۔',
+        options: [
+          {
+            label: 'جمعرات، 14 دسمبر · 3:30 PM',
+            meta: 'PKR 2,500',
+            summary: 'تصدیق شدہ: جمعرات 3:30 PM · PKR 2,500',
+          },
+          {
+            label: 'جمعرات، 14 دسمبر · 4:45 PM',
+            meta: 'PKR 2,500',
+            summary: 'تصدیق شدہ: جمعرات 4:45 PM · PKR 2,500',
+          },
+        ],
+        secondaryActionLabel: 'جمعہ کا پوچھیں',
+        tertiaryActionLabel: 'مسترد کریں',
+        approvalDetails: {
+          subject: 'ڈاکٹر طارق محمود',
+          dateTime: 'جمعرات، 14 دسمبر · 3:30 PM',
+          location: 'کلینک 2، مین کیمپس',
+          amountLabel: 'مشاورتی فیس',
+          amountValue: 'PKR 2,500',
+          lastHeard:
+            '"ڈاکٹر طارق کی فیس استقبالیہ پر 2,500 روپے ہے۔ جمعرات 3:30 بجے کا وقت خالی ہے، اگر آپ کہیں تو بک کر دوں؟"',
+        },
+      },
+      daraz_courier: {
+        id: 'card-daraz',
+        variant: 'multi_choice_input',
+        badgeText: 'اے آئی منتظر · دراز رائیڈر',
+        badgeIcon: 'pause_circle',
+        title: 'رائیڈر آپ کا پارسل کہاں چھوڑے؟',
+        description: 'رائیڈر کلفٹن بلاک 4 گیٹ پر 1,450 روپے کے COD پارسل کے ساتھ موجود ہے۔',
+        checkboxOptions: [
+          'گیٹ گارڈ (اسلم) کے پاس چھوڑ دیں',
+          'گارڈ سے نقد رقم وصول کرنے کو کہیں',
+        ],
+        customPlaceholder: 'یا کوئی خاص ہدایت لکھیں...',
+        primaryActionLabel: 'رائیڈر کو بتائیں',
+        secondaryActionLabel: 'وقت تبدیل کریں',
+      },
+      kelectric_input: {
+        id: 'card-kelectric',
+        variant: 'numeric_datetime',
+        badgeText: 'معلومات درکار · کے-الیکٹرک (118)',
+        badgeIcon: 'edit_note',
+        title: 'میٹر ریڈنگ اور معائنے کا پسندیدہ وقت درج کریں',
+        numericLabel: 'موجودہ میٹر ریڈنگ (kWh)',
+        numericDefault: '18420',
+        dateDefault: '2026-12-15',
+        timeDefault: '11:00',
+        primaryActionLabel: 'تفصیلات نمائندے کو بھیجیں',
+      },
+      memory_disclosure: {
+        id: 'card-memory-check',
+        variant: 'memory_disclosure',
+        badgeText: 'یادداشت شیئر کرنے کی جانچ',
+        badgeIcon: 'shield_person',
+        title: 'کیا آپ کا محفوظ شدہ گھر کا پتہ شیئر کیا جائے؟',
+        memoryHighlight: 'فلیٹ 4B، کلفٹن بلاک 4، کراچی',
+        primaryActionLabel: 'ایک بار اجازت دیں',
+        tertiaryActionLabel: 'شیئر نہ کریں',
+      },
+      urdu_plumber: {
+        id: 'card-urdu-plumber',
+        variant: 'approval',
+        isUrduRtl: true,
+        badgeText: 'اے آئی آپ کے جواب کا منتظر ہے',
+        badgeIcon: 'pause_circle',
+        title: 'کیا پلمبر کے 3,200 روپے کے بل کی منظوری دی جائے؟',
+        description: 'پلمبر نے پائپ کی مرمت اور پرزوں کے لیے 3,200 روپے بتائے ہیں۔',
+        primaryActionLabel: 'منظور کریں',
+        secondaryActionLabel: 'کم قیمت پیش کریں',
+        approvalDetails: {
+          subject: 'طارق پلمبر — پائپ کی مرمت',
+          dateTime: 'آج شام 5:00 بجے',
+          location: 'کلفٹن بلاک 4، کراچی',
+          amountLabel: 'کل بل',
+          amountValue: 'PKR 3,200',
+          lastHeard: 'پلمبر نے پائپ کی مرمت اور پرزوں کے لیے 3,200 روپے بتائے ہیں۔',
+        },
+      },
+    };
+  }
+
+  return PRESET_CARDS;
+}
+
 export const PRESET_CARDS: Record<string, DynamicInteractionCard> = {
   aga_khan: {
     id: 'card-aga-khan',
@@ -321,7 +419,51 @@ export const PRESET_CARDS: Record<string, DynamicInteractionCard> = {
   },
 };
 
-export function createInitialAgaKhanCall(): ActiveCallSession {
+export function createInitialAgaKhanCall(lang: LanguageCode = 'en'): ActiveCallSession {
+  const cards = getPresetCards(lang);
+  if (lang === 'ur') {
+    return {
+      id: `active-${Date.now()}`,
+      contactName: 'آغا خان ہسپتال',
+      contactNumber: '+92 21 111 911 911',
+      mode: 'ai',
+      language: 'Urdu + Eng',
+      taskPrompt:
+        'Book a dermatology follow-up with Dr. Tariq Mahmood for Thursday afternoon after 2:00 PM. Confirm consultation fee before booking.',
+      elapsedSeconds: 134,
+      isPaused: true,
+      isTakenOver: false,
+      lastHeardQuote:
+        '"ڈاکٹر طارق کی فیس استقبالیہ پر 2,500 روپے ہے۔ جمعرات 3:30 بجے کا وقت خالی ہے، اگر آپ کہیں تو بک کر دوں؟"',
+      transcript: [
+        {
+          id: 't-1',
+          speaker: 'caller',
+          speakerLabel: 'استقبالیہ · 01:42',
+          timestamp: '01:42',
+          textEn:
+            'Dr. Tariq has Thursday at 3:30 PM or 4:45 PM. Consultation fee is PKR 2,500. Which slot should I book for Bilal Ahmed?',
+          textUr: 'جمعرات کو سہ پہر 3:30 یا 4:45 کا وقت خالی ہے۔ فیس 2,500 روپے ہے۔ بلال احمد کے لیے کون سا وقت بک کروں؟',
+        },
+        {
+          id: 't-2',
+          speaker: 'decision',
+          speakerLabel: 'یادداشت سے MR #482910 شیئر کیا گیا',
+          timestamp: '01:18',
+          textEn: 'یادداشت سے MR #482910 شیئر کیا گیا',
+        },
+        {
+          id: 't-3',
+          speaker: 'ai',
+          speakerLabel: 'سُنو اے آئی (بلند آواز میں) · 01:55',
+          timestamp: '01:55',
+          textEn: '"ایک لمحہ انتظار فرمائیں، میں بلال سے وقت اور فیس کی تصدیق کر لوں۔"',
+        },
+      ],
+      activeCard: cards.aga_khan,
+    };
+  }
+
   return {
     id: `active-${Date.now()}`,
     contactName: 'Aga Khan Hospital',
@@ -360,14 +502,52 @@ export function createInitialAgaKhanCall(): ActiveCallSession {
         textEn: '"One moment please, let me confirm the time and fee with Bilal."',
       },
     ],
-    activeCard: PRESET_CARDS.aga_khan,
+    activeCard: cards.aga_khan,
   };
 }
 
 export function createScenarioCall(
-  presetKey: 'daraz_courier' | 'kelectric_input' | 'memory_disclosure' | 'urdu_plumber'
+  presetKey: 'daraz_courier' | 'kelectric_input' | 'memory_disclosure' | 'urdu_plumber',
+  lang: LanguageCode = 'en'
 ): ActiveCallSession {
+  const cards = getPresetCards(lang);
+
   if (presetKey === 'daraz_courier') {
+    if (lang === 'ur') {
+      return {
+        id: `active-${Date.now()}`,
+        contactName: 'دراز ایکسپریس رائیڈر',
+        contactNumber: '+92 312 8894012',
+        mode: 'ai',
+        language: 'Urdu + Eng',
+        taskPrompt: 'Coordinate COD parcel delivery (PKR 1,450) at Clifton Block 4 gate.',
+        elapsedSeconds: 42,
+        isPaused: true,
+        isTakenOver: false,
+        lastHeardQuote:
+          '"السلام علیکم، میں کلفٹن بلاک 4 گیٹ پر بلال صاحب کا 1,450 روپے کا دراز پارسل لے کر کھڑا ہوں۔"',
+        transcript: [
+          {
+            id: 't-d1',
+            speaker: 'caller',
+            speakerLabel: 'دراز رائیڈر · 00:28',
+            timestamp: '00:28',
+            textEn:
+              'Assalam-o-Alaikum, I am at your Clifton Block 4 gate with a Cash on Delivery parcel of PKR 1,450. Where should I leave it?',
+            textUr: 'السلام علیکم، میں کلفٹن بلاک 4 گیٹ پر 1,450 روپے کا پارسل لے کر کھڑا ہوں۔ پارسل کہاں دوں؟',
+          },
+          {
+            id: 't-d2',
+            speaker: 'ai',
+            speakerLabel: 'سُنو اے آئی (بلند آواز میں) · 00:39',
+            timestamp: '00:39',
+            textEn: '"براہِ کرم ایک لمحہ انتظار کریں، میں بلال سے ڈیلیوری کی ہدایت پوچھ کر بتاتا ہوں۔"',
+          },
+        ],
+        activeCard: cards.daraz_courier,
+      };
+    }
+
     return {
       id: `active-${Date.now()}`,
       contactName: 'Daraz Express Rider',
@@ -398,11 +578,38 @@ export function createScenarioCall(
           textEn: '"Please hold one moment while I check Bilal\'s delivery instructions."',
         },
       ],
-      activeCard: PRESET_CARDS.daraz_courier,
+      activeCard: cards.daraz_courier,
     };
   }
 
   if (presetKey === 'kelectric_input') {
+    if (lang === 'ur') {
+      return {
+        id: 'active-' + Date.now(),
+        contactName: 'کے-الیکٹرک بلنگ (118)',
+        contactNumber: '118',
+        mode: 'ai',
+        language: 'Urdu + Eng',
+        taskPrompt: 'Submit meter reading and schedule inspection visit.',
+        elapsedSeconds: 95,
+        isPaused: true,
+        isTakenOver: false,
+        lastHeardQuote: '"براہِ کرم اپنی موجودہ میٹر ریڈنگ (kWh) اور معائنے کی پسندیدہ تاریخ و وقت بتائیں۔"',
+        transcript: [
+          {
+            id: 't-k1',
+            speaker: 'caller',
+            speakerLabel: 'کے-الیکٹرک نمائندہ · 01:20',
+            timestamp: '01:20',
+            textEn:
+              'To log your billing review ticket, please share your current meter reading in kWh and your preferred inspection date and time.',
+            textUr: 'اپنی شکایت درج کرانے کے لیے موجودہ میٹر ریڈنگ اور معائنے کا وقت بتائیں۔',
+          },
+        ],
+        activeCard: cards.kelectric_input,
+      };
+    }
+
     return {
       id: 'active-' + Date.now(),
       contactName: 'K-Electric Billing (118)',
@@ -425,11 +632,37 @@ export function createScenarioCall(
           textUr: 'اپنی شکایت درج کرانے کے لیے موجودہ میٹر ریڈنگ اور معائنے کا وقت بتائیں۔',
         },
       ],
-      activeCard: PRESET_CARDS.kelectric_input,
+      activeCard: cards.kelectric_input,
     };
   }
 
   if (presetKey === 'memory_disclosure') {
+    if (lang === 'ur') {
+      return {
+        id: 'active-' + Date.now(),
+        contactName: 'دراز ایکسپریس رائیڈر',
+        contactNumber: '+92 312 8894012',
+        mode: 'ai',
+        language: 'Urdu + Eng',
+        taskPrompt: 'Confirm delivery location without exposing home address automatically.',
+        elapsedSeconds: 36,
+        isPaused: true,
+        isTakenOver: false,
+        lastHeardQuote: '"کیا آپ اپنا درست فلیٹ اور بلاک نمبر بتا سکتے ہیں؟"',
+        transcript: [
+          {
+            id: 't-m1',
+            speaker: 'caller',
+            speakerLabel: 'رائیڈر · 00:25',
+            timestamp: '00:25',
+            textEn: 'Could you confirm the exact flat and street address for delivery?',
+            textUr: 'براہ کرم ڈیلیوری کے لیے اپنا درست فلیٹ اور پتہ بتا دیں۔',
+          },
+        ],
+        activeCard: cards.memory_disclosure,
+      };
+    }
+
     return {
       id: 'active-' + Date.now(),
       contactName: 'Daraz Express Rider',
@@ -451,14 +684,14 @@ export function createScenarioCall(
           textUr: 'براہ کرم ڈیلیوری کے لیے اپنا درست فلیٹ اور پتہ بتا دیں۔',
         },
       ],
-      activeCard: PRESET_CARDS.memory_disclosure,
+      activeCard: cards.memory_disclosure,
     };
   }
 
   // urdu_plumber
   return {
     id: 'active-' + Date.now(),
-    contactName: 'Tariq Plumber',
+    contactName: lang === 'ur' ? 'طارق پلمبر' : 'Tariq Plumber',
     contactNumber: '+92 333 2190441',
     mode: 'ai',
     language: 'Urdu only',
@@ -471,12 +704,12 @@ export function createScenarioCall(
       {
         id: 't-u1',
         speaker: 'caller',
-        speakerLabel: 'Tariq Plumber · 01:05',
+        speakerLabel: lang === 'ur' ? 'طارق پلمبر · 01:05' : 'Tariq Plumber · 01:05',
         timestamp: '01:05',
         textEn: 'The pipe repair and replacement fittings will cost PKR 3,200 in total. Should I proceed?',
         textUr: 'پلمبر نے پائپ کی مرمت اور پرزوں کے لیے 3,200 روپے بتائے ہیں۔ کیا کام شروع کروں؟',
       },
     ],
-    activeCard: PRESET_CARDS.urdu_plumber,
+    activeCard: cards.urdu_plumber,
   };
 }

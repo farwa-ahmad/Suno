@@ -6,8 +6,16 @@ export function SettingsScreen() {
   const { goBack, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData } = useSuno();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const personas = ['Zaid (Calm, Urdu/Eng)', 'Ayesha (Warm, Urdu/Eng)', 'Tariq (Clear, English)'];
-  const paces = ['0.85x Slower', '1.0x Normal', '1.15x Brisk'];
+  const personas = [
+    { value: 'Zaid (Calm, Urdu/Eng)', label: lang === 'ur' ? 'زید (پُرسکون، اردو/انگریزی)' : 'Zaid (Calm, Urdu/Eng)' },
+    { value: 'Ayesha (Warm, Urdu/Eng)', label: lang === 'ur' ? 'عائشہ (نرم لہجہ، اردو/انگریزی)' : 'Ayesha (Warm, Urdu/Eng)' },
+    { value: 'Tariq (Clear, English)', label: lang === 'ur' ? 'طارق (واضح، انگریزی)' : 'Tariq (Clear, English)' },
+  ];
+  const paces = [
+    { value: '0.85x Slower', label: lang === 'ur' ? '0.85x آہستہ' : '0.85x Slower' },
+    { value: '1.0x Normal', label: lang === 'ur' ? '1.0x معمول کے مطابق' : '1.0x Normal' },
+    { value: '1.15x Brisk', label: lang === 'ur' ? '1.15x تیز' : '1.15x Brisk' },
+  ];
 
   const usagePercent = Math.min(
     100,
@@ -22,10 +30,10 @@ export function SettingsScreen() {
           <button
             type="button"
             onClick={goBack}
-            aria-label="Back to Home"
+            aria-label={t.backLabel}
             className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
           >
-            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[22px] rtl:rotate-180" aria-hidden="true">
               arrow_back
             </span>
           </button>
@@ -39,7 +47,7 @@ export function SettingsScreen() {
             {/* Appearance (Dark / Light) */}
             <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Appearance
+                {t.settingsAppearance}
               </h2>
               <div className="grid grid-cols-2 gap-gutter-sm">
                 <button
@@ -55,7 +63,7 @@ export function SettingsScreen() {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     dark_mode
                   </span>
-                  <span>Dark mode</span>
+                  <span>{t.settingsDarkMode}</span>
                 </button>
                 <button
                   type="button"
@@ -70,7 +78,7 @@ export function SettingsScreen() {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     light_mode
                   </span>
-                  <span>Light mode</span>
+                  <span>{t.settingsLightMode}</span>
                 </button>
               </div>
             </section>
@@ -78,7 +86,7 @@ export function SettingsScreen() {
             {/* Language & RTL Layout */}
             <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Language &amp; layout direction
+                {t.settingsLanguageDir}
               </h2>
               <div className="grid grid-cols-2 gap-gutter-sm">
                 <button
@@ -109,11 +117,11 @@ export function SettingsScreen() {
             {/* Voice Preferences */}
             <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Spoken voice preferences
+                {t.settingsVoiceHeading}
               </h2>
               <label className="flex justify-between items-center gap-3 min-h-[44px]">
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  AI voice persona
+                  {t.settingsVoicePersona}
                 </span>
                 <select
                   value={settings.voicePersona}
@@ -121,15 +129,15 @@ export function SettingsScreen() {
                   className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-primary dark:text-dark-primary focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
                 >
                   {personas.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
+                    <option key={p.value} value={p.value}>
+                      {p.label}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="flex justify-between items-center gap-3 min-h-[44px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm">
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  Speaking pace
+                  {t.settingsSpeakingPace}
                 </span>
                 <select
                   value={settings.speakingPace}
@@ -137,15 +145,15 @@ export function SettingsScreen() {
                   className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
                 >
                   {paces.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
+                    <option key={p.value} value={p.value}>
+                      {p.label}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm cursor-pointer">
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  Speak typed replies via device audio
+                  {t.settingsSpeakTypedReplies}
                 </span>
                 <input
                   type="checkbox"
@@ -161,11 +169,11 @@ export function SettingsScreen() {
             {/* Accessibility & Visual Notifications */}
             <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Visual &amp; haptic alerts
+                {t.settingsVisualAlertsHeading}
               </h2>
               <label className="flex items-center justify-between gap-gutter-md min-h-[48px] cursor-pointer">
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  Camera flash on incoming call
+                  {t.settingsCameraFlash}
                 </span>
                 <input
                   type="checkbox"
@@ -176,7 +184,7 @@ export function SettingsScreen() {
               </label>
               <label className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm cursor-pointer">
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  Strong vibration for AI pauses
+                  {t.settingsStrongVibration}
                 </span>
                 <input
                   type="checkbox"
@@ -190,14 +198,14 @@ export function SettingsScreen() {
             {/* Privacy & Usage Limits */}
             <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Privacy &amp; usage limits
+                {t.settingsPrivacyHeading}
               </h2>
               <div className="flex justify-between items-center">
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  Monthly AI call minutes
+                  {t.settingsMonthlyMinutes}
                 </span>
                 <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                  {settings.monthlyMinutesUsed} / {settings.monthlyMinutesLimit} min
+                  {settings.monthlyMinutesUsed} / {settings.monthlyMinutesLimit} {t.settingsMinutesUnit}
                 </span>
               </div>
               <div className="w-full h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
@@ -208,7 +216,7 @@ export function SettingsScreen() {
               </div>
               <label className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm cursor-pointer">
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  Save call transcripts for 30 days
+                  {t.settingsSaveTranscripts}
                 </span>
                 <input
                   type="checkbox"
@@ -222,10 +230,10 @@ export function SettingsScreen() {
             {/* Destructive Data Deletion (isolated at bottom) */}
             <section className="rounded-lg bg-light-error-container/40 dark:bg-dark-error-container/40 border border-light-error/30 dark:border-dark-error/30 p-gutter-lg flex flex-col gap-gutter-sm">
               <h2 className="font-title text-title-md text-light-on-error-container dark:text-dark-on-error-container">
-                Data &amp; account deletion
+                {t.settingsDeleteHeading}
               </h2>
               <p className="font-body text-body-md text-light-on-error-container dark:text-dark-on-error-container">
-                Permanently erase all call transcripts and personal memory.
+                {t.settingsDeleteDesc}
               </p>
               {!confirmDelete ? (
                 <button
@@ -233,7 +241,7 @@ export function SettingsScreen() {
                   onClick={() => setConfirmDelete(true)}
                   className="min-h-[48px] px-5 rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-lg w-fit mt-1"
                 >
-                  Delete all my data
+                  {t.settingsDeleteBtn}
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -245,14 +253,14 @@ export function SettingsScreen() {
                     }}
                     className="min-h-[44px] px-5 rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-md"
                   >
-                    Confirm permanent erase
+                    {t.settingsConfirmDeleteBtn}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
                     className="min-h-[44px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md"
                   >
-                    Cancel
+                    {t.settingsCancelBtn}
                   </button>
                 </div>
               )}

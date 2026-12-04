@@ -5,6 +5,7 @@ import { download } from '../lib/api';
 
 export function CallOutcomeScreen() {
   const {
+    t,
     callHistory,
     selectedOutcomeId,
     navigate,
@@ -22,14 +23,14 @@ export function CallOutcomeScreen() {
       <AppShell>
         <div className="px-page-margin py-gutter-xl text-center">
           <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-            No call outcome selected.
+            {t.noOutcomeSelected}
           </p>
           <button
             type="button"
             onClick={() => navigate('call-history')}
             className="mt-4 min-h-[48px] px-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container transition-colors"
           >
-            Go to Call History
+            {t.goToCallHistoryBtn}
           </button>
         </div>
       </AppShell>
@@ -92,19 +93,19 @@ export function CallOutcomeScreen() {
           <button
             type="button"
             onClick={() => navigate('call-history')}
-            aria-label="Back to Call History"
+            aria-label={t.backToCallHistoryLabel}
             className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
           >
-            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[22px] rtl:rotate-180" aria-hidden="true">
               arrow_back
             </span>
           </button>
           <div className="flex flex-col">
             <h1 className="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface">
-              Call outcome
+              {t.callOutcomeTitle}
             </h1>
             <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-              {record.contactName} · {record.duration}
+              {record.contactName} · <span dir="ltr">{record.duration}</span>
             </span>
           </div>
         </header>
@@ -115,14 +116,14 @@ export function CallOutcomeScreen() {
             className="rounded-md bg-warning-container dark:bg-dark-tertiary-container border border-warning dark:border-dark-tertiary px-gutter-md py-gutter-sm flex items-center justify-between gap-2"
           >
             <span className="font-body text-body-md text-on-warning-container dark:text-dark-on-tertiary-container">
-              AI summary note: {aiError} (Showing captured call transcript.)
+              {aiError}
             </span>
             <button
               type="button"
               onClick={clearAiError}
               className="font-label text-label-sm text-on-warning-container dark:text-dark-on-tertiary-container underline shrink-0"
             >
-              Dismiss
+              {t.dismissBtn}
             </button>
           </div>
         )}
@@ -135,7 +136,7 @@ export function CallOutcomeScreen() {
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   check_circle
                 </span>
-                {record.badgeText === 'Booked' ? 'Goal completed' : record.badgeText}
+                {record.badgeText === 'Booked' ? t.goalCompletedBadge : record.badgeText}
               </span>
               <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
                 {record.outcomeTitle}
@@ -149,7 +150,7 @@ export function CallOutcomeScreen() {
             {record.commitments.length > 0 && (
               <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
                 <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                  Confirmed commitments
+                  {t.confirmedCommitmentsTitle}
                 </h3>
                 <ul className="flex flex-col gap-gutter-sm">
                   {record.commitments.map((item, idx) => (
@@ -172,7 +173,7 @@ export function CallOutcomeScreen() {
             {/* Unresolved & Follow-up Actions */}
             <section className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Follow-up &amp; unresolved
+                {t.followUpTitle}
               </h3>
               <div className="flex items-start gap-gutter-sm">
                 <span
@@ -198,14 +199,14 @@ export function CallOutcomeScreen() {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     {record.calendarAdded ? 'event_available' : 'calendar_add_on'}
                   </span>
-                  <span>{record.calendarAdded ? 'Added to calendar' : 'Add to calendar'}</span>
+                  <span>{record.calendarAdded ? t.addedToCalendarBtn : t.addToCalendarBtn}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleCallBack}
                   className="min-h-[48px] px-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md inline-flex items-center justify-center transition-colors"
                 >
-                  Call back
+                  {t.callBackBtn}
                 </button>
               </div>
             </section>
@@ -214,11 +215,11 @@ export function CallOutcomeScreen() {
           {/* Full Transcript */}
           <section className="md:col-span-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md h-fit">
             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-              Full call transcript
+              {t.fullTranscriptTitle}
             </h3>
             {record.transcript.length === 0 ? (
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                No spoken transcript was recorded for this call.
+                {t.noTranscriptRecorded}
               </p>
             ) : (
               <div className="flex flex-col gap-gutter-sm text-body-md">

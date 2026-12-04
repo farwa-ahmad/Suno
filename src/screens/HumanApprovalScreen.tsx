@@ -2,41 +2,67 @@ import React, { useState } from 'react';
 import { formatSeconds, useSuno } from '../context/SunoContext';
 
 export function HumanApprovalScreen() {
-  const { activeCall, aiLoading, navigate, resolveInteractionCard } = useSuno();
+  const { t, lang, activeCall, aiLoading, navigate, resolveInteractionCard } = useSuno();
   const [alternativeText, setAlternativeText] = useState('');
 
-  const details = activeCall?.activeCard?.approvalDetails ?? {
-    subject: 'Dr. Tariq Mahmood',
-    dateTime: 'Thu, 14 Dec · 3:30 PM',
-    location: 'Clinic 2, Main Campus',
-    amountLabel: 'Consultation fee',
-    amountValue: 'PKR 2,500',
-    lastHeard:
-      "\"Dr. Tariq's fee is PKR 2,500 at reception. Thursday 3:30 PM is available if you'd like me to lock it in.\"",
-  };
+  const details =
+    activeCall?.activeCard?.approvalDetails ??
+    (lang === 'ur'
+      ? {
+          subject: 'ڈاکٹر طارق محمود',
+          dateTime: 'جمعرات، 14 دسمبر · 3:30 PM',
+          location: 'کلینک 2، مین کیمپس',
+          amountLabel: 'مشاورتی فیس',
+          amountValue: 'PKR 2,500',
+          lastHeard:
+            '"ڈاکٹر طارق کی فیس استقبالیہ پر 2,500 روپے ہے۔ جمعرات 3:30 بجے کا وقت خالی ہے، اگر آپ کہیں تو بک کر دوں؟"',
+        }
+      : {
+          subject: 'Dr. Tariq Mahmood',
+          dateTime: 'Thu, 14 Dec · 3:30 PM',
+          location: 'Clinic 2, Main Campus',
+          amountLabel: 'Consultation fee',
+          amountValue: 'PKR 2,500',
+          lastHeard:
+            "\"Dr. Tariq's fee is PKR 2,500 at reception. Thursday 3:30 PM is available if you'd like me to lock it in.\"",
+        });
 
-  const contactName = activeCall?.contactName ?? 'Aga Khan Hospital';
+  const contactName = activeCall?.contactName ?? (lang === 'ur' ? 'آغا خان ہسپتال' : 'Aga Khan Hospital');
   const elapsed = formatSeconds(activeCall?.elapsedSeconds ?? 134);
 
   const handleApprove = async () => {
     await resolveInteractionCard(
-      `Approved ${details.dateTime} · ${details.amountValue}`,
-      `Confirmed, please lock in ${details.dateTime} with ${details.amountValue}.`,
+      lang === 'ur'
+        ? `منظور شدہ: ${details.dateTime} · ${details.amountValue}`
+        : `Approved ${details.dateTime} · ${details.amountValue}`,
+      lang === 'ur'
+        ? `جی ہاں تصدیق ہے، براہِ کرم ${details.dateTime} اور ${details.amountValue} کنفرم کر دیں۔`
+        : `Confirmed, please lock in ${details.dateTime} with ${details.amountValue}.`,
       { answer: activeCall?.activeCard?.primaryAnswer ?? 'Yes' }
     );
     navigate('active-call');
   };
 
   const handleSendAlternative = async () => {
-    const alt = alternativeText.trim() || 'Ask for 4:45 PM or Friday morning';
-    await resolveInteractionCard(`Suggested alternative: ${alt}`, alt, { answer: alt });
+    const alt =
+      alternativeText.trim() ||
+      (lang === 'ur' ? 'شام 4:45 یا جمعہ کی صبح کا وقت پوچھیں' : 'Ask for 4:45 PM or Friday morning');
+    await resolveInteractionCard(
+      lang === 'ur' ? `متبادل تجویز: ${alt}` : `Suggested alternative: ${alt}`,
+      alt,
+      { answer: alt }
+    );
     navigate('active-call');
   };
 
   const handleReject = async () => {
-    await resolveInteractionCard('Rejected offer', 'Thank you, we will not confirm this option right now.', {
-      answer: activeCall?.activeCard?.tertiaryAnswer ?? 'No',
-    });
+    await resolveInteractionCard(
+      lang === 'ur' ? 'پیشکش مسترد کر دی گئی' : 'Rejected offer',
+      lang === 'ur'
+        ? 'شکریہ، فی الحال ہم اس وقت کی تصدیق نہیں کر رہے۔'
+        : 'Thank you, we will not confirm this option right now.',
+      { answer: activeCall?.activeCard?.tertiaryAnswer ?? 'No' }
+    );
     navigate('active-call');
   };
 
@@ -49,10 +75,10 @@ export function HumanApprovalScreen() {
             <button
               type="button"
               onClick={() => navigate('active-call')}
-              aria-label="Back to active call"
+              aria-label={t.backLabel}
               className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[22px] rtl:rotate-180" aria-hidden="true">
                 arrow_back
               </span>
             </button>
@@ -61,7 +87,7 @@ export function HumanApprovalScreen() {
                 {contactName}
               </span>
               <span className="font-mono text-mono-sm text-on-warning-container dark:text-dark-on-tertiary-container tabular-nums">
-                Call paused · {elapsed}
+                {t.callPausedPrefix} · <span dir="ltr">{elapsed}</span>
               </span>
             </div>
             <span className="w-12" aria-hidden="true" />
@@ -69,14 +95,14 @@ export function HumanApprovalScreen() {
 
           {/* Live Conversation Context Strip */}
           <section
-            aria-label="Recent conversation context"
+            aria-label={t.lastHeardLabel}
             className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs"
           >
             <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-1">
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 subtitles
               </span>
-              Last heard from caller
+              {t.lastHeardLabel}
             </span>
             <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-pretty">
               {details.lastHeard || activeCall?.lastHeardQuote}
@@ -90,17 +116,17 @@ export function HumanApprovalScreen() {
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   verified_user
                 </span>
-                Approval required before Suno commits
+                {t.approvalRequiredBadge}
               </span>
               <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                Confirm commitment &amp; fee
+                {t.confirmCommitmentTitle}
               </h1>
             </div>
 
             <dl className="flex flex-col gap-gutter-md border-t border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-md">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <dt className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Subject
+                  {t.subjectLabel}
                 </dt>
                 <dd className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-end">
                   {details.subject}
@@ -108,7 +134,7 @@ export function HumanApprovalScreen() {
               </div>
               <div className="flex items-center justify-between gap-gutter-sm">
                 <dt className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Date &amp; time
+                  {t.dateTimeLabel}
                 </dt>
                 <dd className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-end">
                   {details.dateTime}
@@ -116,7 +142,7 @@ export function HumanApprovalScreen() {
               </div>
               <div className="flex items-center justify-between gap-gutter-sm">
                 <dt className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Location
+                  {t.locationLabel}
                 </dt>
                 <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-end">
                   {details.location}
@@ -126,7 +152,7 @@ export function HumanApprovalScreen() {
                 <dt className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {details.amountLabel}
                 </dt>
-                <dd className="font-mono text-title-lg text-light-primary dark:text-dark-primary tabular-nums">
+                <dd dir="ltr" className="font-mono text-title-lg text-light-primary dark:text-dark-primary tabular-nums">
                   {details.amountValue}
                 </dd>
               </div>
@@ -135,13 +161,13 @@ export function HumanApprovalScreen() {
             {/* Suggest Alternative Input */}
             <label className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                Or suggest an alternative to Suno
+                {t.suggestAlternativeLabel}
               </span>
               <input
                 type="text"
                 value={alternativeText}
                 onChange={(e) => setAlternativeText(e.target.value)}
-                placeholder="e.g. Ask for 4:45 PM or Friday morning"
+                placeholder={t.suggestAlternativePlaceholder}
                 className="min-h-[48px] w-full rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline dark:border-dark-outline px-4 py-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 focus:outline-none"
               />
             </label>
@@ -159,7 +185,9 @@ export function HumanApprovalScreen() {
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               check_circle
             </span>
-            <span>Approve &amp; confirm {details.amountValue}</span>
+            <span>
+              {t.approveConfirmPrefix} <span dir="ltr">{details.amountValue}</span>
+            </span>
           </button>
           <div className="grid grid-cols-2 gap-gutter-sm">
             <button
@@ -168,7 +196,7 @@ export function HumanApprovalScreen() {
               onClick={() => void handleSendAlternative()}
               className="min-h-[48px] px-4 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md inline-flex items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-50"
             >
-              Send alternative
+              {t.sendAlternativeBtn}
             </button>
             <button
               type="button"
@@ -176,7 +204,7 @@ export function HumanApprovalScreen() {
               onClick={() => void handleReject()}
               className="min-h-[48px] px-4 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-md inline-flex items-center justify-center disabled:opacity-50"
             >
-              Reject offer
+              {t.rejectOfferBtn}
             </button>
           </div>
         </footer>
