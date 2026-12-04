@@ -190,6 +190,11 @@ function mergeRecords(server: CallRecord[], local: CallRecord[]): CallRecord[] {
 /** Picks the English or Urdu text for a label, by the app's language. */
 const pick = (lang: LanguageCode, en: string, ur: string) => (lang === 'ur' ? ur : en);
 
+/** The language a voice persona starts calls in: Tariq and Sana speak English first, the others Urdu. */
+function personaLanguage(persona: string | undefined): DelegateLanguage {
+  return /^\s*(tariq|sana)\b/i.test(persona ?? '') ? 'English' : 'Urdu + Eng';
+}
+
 /** Applies one backend event to the live call shown on screen. */
 function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCode = 'en'): ActiveCallSession {
   const time = formatSeconds(prev.elapsedSeconds);
@@ -522,6 +527,11 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(timer);
   }, [activeCall?.id, screen]);
 
+  // The voice persona sets the default call language (Tariq starts in English); a call can still change it.
+  useEffect(() => {
+    setDelegateDraft((prev) => ({ ...prev, language: personaLanguage(settings.voicePersona) }));
+  }, [settings.voicePersona]);
+
   const navigate = useCallback(
     (next: ScreenId) => {
       setHistoryStack((prev) => [...prev.slice(-10), screen]);
@@ -742,17 +752,13 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = isUrdu ? 'ur-PK' : 'en-US';
-        utterance.rate = settings.speakingPace.includes('0.85')
-          ? 0.85
-          : settings.speakingPace.includes('1.15')
-          ? 1.15
-          : 1.0;
+        utterance.rate = 1.0;
         window.speechSynthesis.speak(utterance);
       } catch {
         // ignore TTS errors on restricted browsers
       }
     },
-    [settings.speakAloudWithBrowserTts, settings.speakingPace]
+    [settings.speakAloudWithBrowserTts]
   );
 
   // --- Real calls (Twilio + the voice agent), driven by the backend's event stream -----------
@@ -880,7 +886,6 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
             approval_above: delegateDraft.requireApprovalAbove2000 ? 2000 : null,
             ask_before_address: askBeforeAddress,
             voice: settings.voicePersona,
-            pace: settings.speakingPace,
           },
         });
         setActiveCall((prev) => (prev && prev.id === session.id ? { ...prev, backendId: res.id } : prev));
@@ -903,7 +908,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         setAiLoading(false);
       }
     },
-    [askBeforeAddress, delegateDraft.requireApprovalAbove2000, delegateDraft.selectedMemoryIds, memoryChips, navigate, openCallStream, preferences, settings.speakingPace, settings.voicePersona]
+    [askBeforeAddress, delegateDraft.requireApprovalAbove2000, delegateDraft.selectedMemoryIds, memoryChips, navigate, openCallStream, preferences, settings.voicePersona]
   );
 
   /** A real incoming call is already being answered by the agent; show it, optionally taking over. */

@@ -160,7 +160,7 @@ def build_system_prompt(session: CallSession) -> str:
     lang_line = {
         "Urdu only": "- {name} asked for Urdu only on this call: don't switch to English.\n",
         "English": "- {name} asked for English on this call: speak English, and switch to Urdu only if they don't understand.\n",
-    }.get(r.get("language") or "", "").replace("{name}", name)
+    }.get(r.get("language") or p.get("default_language") or "", "").replace("{name}", name)
     prefs = (p.get("standing_instructions") or "").strip()
 
     privacy_lines = [
@@ -429,11 +429,11 @@ def _transcription(languages: list[str] | None) -> types.AudioTranscriptionConfi
     return types.AudioTranscriptionConfig(language_codes=list(languages)) if languages else types.AudioTranscriptionConfig()
 
 
-def build_live_config(session: CallSession, languages: list[str] | None = None) -> types.LiveConnectConfig:
+def build_live_config(session: CallSession, languages: list[str] | None = None, voice: str | None = None) -> types.LiveConnectConfig:
     settings = get_settings()
     speech = types.SpeechConfig(
         voice_config=types.VoiceConfig(
-            prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=session.profile.get("voice") or settings.live_voice)
+            prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice or session.profile.get("voice") or settings.live_voice)
         )
     )
     if settings.live_language_code:

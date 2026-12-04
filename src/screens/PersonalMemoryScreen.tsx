@@ -139,7 +139,7 @@ export function PersonalMemoryScreen() {
             <section className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                  Identity &amp; languages
+                  Identity
                 </h2>
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container dark:bg-dark-secondary-container text-on-success-container dark:text-dark-on-secondary-container font-label text-label-sm">
@@ -210,14 +210,6 @@ export function PersonalMemoryScreen() {
                     </span>
                     <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                       {userName}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center py-1 border-t border-light-outline-variant dark:border-dark-outline-variant">
-                    <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Languages
-                    </span>
-                    <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                      English &amp; Urdu
                     </span>
                   </div>
                   <div className="flex justify-between items-center py-1 border-t border-light-outline-variant dark:border-dark-outline-variant">
