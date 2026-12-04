@@ -1,5 +1,7 @@
 import "dotenv/config";
 import express from "express";
+import http from "http";
+import https from "https";
 import path from "path";
 import { fileURLToPath } from "url";
 import { createServer as createViteServer } from "vite";
@@ -9,6 +11,27 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
+
+// Local development against the real Python backend (backend/): SUNO_BACKEND_URL=http://localhost:8000 npm run dev
+// Without it, this server runs the app on its own with practice calls only (as in AI Studio).
+const BACKEND = (process.env.SUNO_BACKEND_URL || "").replace(/\/$/, "");
+
+function proxyToBackend(req: express.Request, res: express.Response) {
+  const target = new URL(req.originalUrl, BACKEND);
+  const client = target.protocol === "https:" ? https : http;
+  const upstream = client.request(
+    target,
+    { method: req.method, headers: { ...req.headers, host: target.host } },
+    (backendRes) => {
+      res.writeHead(backendRes.statusCode ?? 502, backendRes.headers);
+      backendRes.pipe(res); // streams event-stream responses as they arrive
+    }
+  );
+  upstream.on("error", (err) => {
+    if (!res.headersSent) res.status(502).json({ error: `Suno backend unreachable at ${BACKEND}: ${err.message}` });
+  });
+  req.pipe(upstream);
+}
 
 function getAiClient() {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -27,7 +50,26 @@ function getAiClient() {
 
 async function startServer() {
   const app = express();
+  if (BACKEND) {
+    // Must come before the JSON body parser so request bodies are forwarded untouched.
+    app.use(["/api", "/twilio", "/web", "/classic", "/healthz"], proxyToBackend);
+    console.log(`Proxying /api to ${BACKEND}`);
+  }
   app.use(express.json({ limit: "1mb" }));
+
+  // Standalone preview: a local account, practice calls only.
+  app.get("/api/config", (_req, res) => {
+    res.json({
+      auth: "dev",
+      firebase: null,
+      needs_passcode: false,
+      simulate: true,
+      twilio_ready: false,
+      gemini_ready: Boolean(process.env.GEMINI_API_KEY),
+      phone_number: "",
+      question_timeout: 30,
+    });
+  });
 
   // Advance an active call turn with bilingual English/Urdu captions and optional dynamic AI interaction card
   app.post("/api/call/turn", async (req, res) => {

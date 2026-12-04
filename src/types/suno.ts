@@ -39,6 +39,15 @@ export interface InteractionOption {
   label: string;
   meta?: string;
   summary: string;
+  /** What the agent receives when this option is chosen (generated cards). */
+  answer?: string;
+}
+
+/** The structured answer a card sends back to the agent on a real call. */
+export interface CardAnswer {
+  answer?: string;
+  values?: Record<string, string>;
+  declined?: boolean;
 }
 
 export interface ApprovalDetails {
@@ -70,6 +79,23 @@ export interface DynamicInteractionCard {
   secondaryActionLabel?: string;
   tertiaryActionLabel?: string;
   approvalDetails?: ApprovalDetails;
+  // Cards the voice agent generates during a real call (via its ask_user tool):
+  questionId?: string;
+  kind?: 'question' | 'approval';
+  primaryAnswer?: string;
+  secondaryAnswer?: string;
+  tertiaryAnswer?: string;
+  secondaryDeclines?: boolean;
+  tertiaryDeclines?: boolean;
+  summaryPrefix?: string;
+  textFieldId?: string;
+  showNumeric?: boolean;
+  showDate?: boolean;
+  showTime?: boolean;
+  numericInputType?: 'number' | 'text';
+  dateLabel?: string;
+  timeLabel?: string;
+  fieldIds?: { numeric?: string; date?: string; time?: string };
 }
 
 export interface TranscriptEntry {
@@ -94,6 +120,9 @@ export interface ActiveCallSession {
   transcript: TranscriptEntry[];
   activeCard: DynamicInteractionCard | null;
   lastHeardQuote: string;
+  /** Set for real phone calls: the backend call id (practice calls don't have one). */
+  backendId?: string;
+  status?: string;
 }
 
 export interface CallCommitment {
@@ -123,6 +152,9 @@ export interface CallRecord {
     text: string;
   }>;
   calendarAdded?: boolean;
+  /** A real call from the backend (not seeded demo history). */
+  real?: boolean;
+  hasBooking?: boolean;
 }
 
 export interface MemoryContextChip {

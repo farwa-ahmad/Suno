@@ -2,7 +2,7 @@ import React from 'react';
 import { useSuno } from '../context/SunoContext';
 
 export function IncomingCallScreen() {
-  const { incomingCall, dismissIncomingCall, startLiveCall, navigate } = useSuno();
+  const { incomingCall, dismissIncomingCall, declineIncomingCall, startLiveCall, navigate } = useSuno();
 
   const handleAnswerWithSuno = () => {
     dismissIncomingCall();
@@ -25,7 +25,7 @@ export function IncomingCallScreen() {
   };
 
   const handleDecline = () => {
-    dismissIncomingCall();
+    declineIncomingCall();
     navigate('home');
   };
 

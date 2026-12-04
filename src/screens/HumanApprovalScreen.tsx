@@ -21,19 +21,22 @@ export function HumanApprovalScreen() {
   const handleApprove = async () => {
     await resolveInteractionCard(
       `Approved ${details.dateTime} · ${details.amountValue}`,
-      `Confirmed, please lock in ${details.dateTime} with ${details.amountValue}.`
+      `Confirmed, please lock in ${details.dateTime} with ${details.amountValue}.`,
+      { answer: activeCall?.activeCard?.primaryAnswer ?? 'Yes' }
     );
     navigate('active-call');
   };
 
   const handleSendAlternative = async () => {
     const alt = alternativeText.trim() || 'Ask for 4:45 PM or Friday morning';
-    await resolveInteractionCard(`Suggested alternative: ${alt}`, alt);
+    await resolveInteractionCard(`Suggested alternative: ${alt}`, alt, { answer: alt });
     navigate('active-call');
   };
 
   const handleReject = async () => {
-    await resolveInteractionCard('Rejected offer', 'Thank you, we will not confirm this option right now.');
+    await resolveInteractionCard('Rejected offer', 'Thank you, we will not confirm this option right now.', {
+      answer: activeCall?.activeCard?.tertiaryAnswer ?? 'No',
+    });
     navigate('active-call');
   };
 
