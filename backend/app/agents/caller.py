@@ -160,7 +160,7 @@ def build_system_prompt(session: CallSession) -> str:
     lang_line = {
         "Urdu only": "- {name} asked for Urdu only on this call: don't switch to English.\n",
         "English": "- {name} asked for English on this call: speak English, and switch to Urdu only if they don't understand.\n",
-    }.get(r.get("language") or "", "").replace("{name}", name)
+    }.get(r.get("language") or p.get("default_language") or "", "").replace("{name}", name)
     prefs = (p.get("standing_instructions") or "").strip()
 
     privacy_lines = [

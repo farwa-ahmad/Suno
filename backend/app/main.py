@@ -68,7 +68,12 @@ def _safe_number(raw: str) -> str:
 DEMO_NUMBERS = {_safe_number(n) for n in ("+92 21 111 911 911", "+92 321 4458920", "+92 312 8894012", "+92 333 2190441", "118", "+92 300 0000000")}
 
 # Voice personas in Settings -> (Gemini Live voice, grammatical gender of the voice)
-VOICES = {"zaid": ("Puck", "male"), "ayesha": ("Kore", "female"), "tariq": ("Charon", "male")}
+# ... and the language the persona starts calls in (a call's own language choice overrides it)
+VOICES = {
+    "zaid": ("Puck", "male", "Urdu + Eng"),
+    "ayesha": ("Kore", "female", "Urdu + Eng"),
+    "tariq": ("Charon", "male", "English"),
+}
 
 BOOKING_WORDS = re.compile(r"\b(book|booking|appointment|appoint|slot|reserv|consult|check-?up)", re.IGNORECASE)
 
@@ -213,11 +218,7 @@ def agent_profile(
     extra = []
     if (profile.get("ask_before_address", True) if ask_before_address is None else ask_before_address):
         extra.append("Never give out the home address without asking first with a disclosure card")
-    pace = pace or str(settings.get("speakingPace") or "")
-    if "0.85" in pace:
-        extra.append("Speak a little slower than usual")
-    elif "1.15" in pace:
-        extra.append("Speak briskly")
+    # Speaking pace was removed from the app; a pace saved earlier is ignored.
     base = preferences if preferences is not None else (profile.get("standing_instructions") or "")
     p["standing_instructions"] = "; ".join(x for x in [base.strip(), *extra] if x)[:600]
     privacy = {**DEFAULT_PRIVACY, **(profile.get("privacy") or {})}
@@ -228,7 +229,7 @@ def agent_profile(
     p["privacy"] = privacy
     persona = VOICES.get(((voice or str(settings.get("voicePersona") or "")).split() or [""])[0].lower())
     if persona:
-        p["voice"], p["agent_gender"] = persona
+        p["voice"], p["agent_gender"], p["default_language"] = persona
     return p
 
 

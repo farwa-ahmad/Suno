@@ -58,3 +58,13 @@ def test_a_refused_language_list_falls_back_to_a_shorter_one(monkeypatch):
     tried.clear()
     assert asyncio.run(open_once()) == "live-session"
     assert tried == [tiers[2]]
+
+
+def test_persona_sets_the_starting_language_and_pace_is_ignored():
+    from app.main import agent_profile
+
+    tariq = agent_profile({"name": "Farwa", "settings": {"voicePersona": "Tariq (Clear, English)", "speakingPace": "0.85x Slower"}})
+    assert (tariq["voice"], tariq["default_language"]) == ("Charon", "English")
+    assert "slower" not in (tariq.get("standing_instructions") or "").lower()  # speaking pace was removed
+    ayesha = agent_profile({"name": "Farwa", "settings": {"voicePersona": "Ayesha (Warm, Urdu/Eng)"}})
+    assert (ayesha["agent_gender"], ayesha["default_language"]) == ("female", "Urdu + Eng")

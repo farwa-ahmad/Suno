@@ -7,16 +7,10 @@ export function SettingsScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const personas = [
-    { value: 'Zaid (Calm, Urdu/Eng)', label: lang === 'ur' ? 'زید (پُرسکون، اردو/انگریزی)' : 'Zaid (Calm, Urdu/Eng)' },
-    { value: 'Ayesha (Warm, Urdu/Eng)', label: lang === 'ur' ? 'عائشہ (نرم لہجہ، اردو/انگریزی)' : 'Ayesha (Warm, Urdu/Eng)' },
-    { value: 'Tariq (Clear, English)', label: lang === 'ur' ? 'طارق (واضح، انگریزی)' : 'Tariq (Clear, English)' },
+    { value: 'Zaid (Calm, Urdu/Eng)', label: lang === 'ur' ? 'زید (پُرسکون، اردو سے آغاز)' : 'Zaid (Calm, starts in Urdu)' },
+    { value: 'Ayesha (Warm, Urdu/Eng)', label: lang === 'ur' ? 'عائشہ (نرم لہجہ، اردو سے آغاز)' : 'Ayesha (Warm, starts in Urdu)' },
+    { value: 'Tariq (Clear, English)', label: lang === 'ur' ? 'طارق (واضح، انگریزی سے آغاز)' : 'Tariq (Clear, starts in English)' },
   ];
-  const paces = [
-    { value: '0.85x Slower', label: lang === 'ur' ? '0.85x آہستہ' : '0.85x Slower' },
-    { value: '1.0x Normal', label: lang === 'ur' ? '1.0x معمول کے مطابق' : '1.0x Normal' },
-    { value: '1.15x Brisk', label: lang === 'ur' ? '1.15x تیز' : '1.15x Brisk' },
-  ];
-
   const usagePercent = Math.min(
     100,
     Math.round((settings.monthlyMinutesUsed / settings.monthlyMinutesLimit) * 100)
@@ -129,22 +123,6 @@ export function SettingsScreen() {
                   className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-primary dark:text-dark-primary focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
                 >
                   {personas.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex justify-between items-center gap-3 min-h-[44px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm">
-                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  {t.settingsSpeakingPace}
-                </span>
-                <select
-                  value={settings.speakingPace}
-                  onChange={(e) => updateSettings({ speakingPace: e.target.value })}
-                  className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
-                >
-                  {paces.map((p) => (
                     <option key={p.value} value={p.value}>
                       {p.label}
                     </option>
