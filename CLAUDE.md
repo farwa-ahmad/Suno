@@ -30,7 +30,7 @@ Owner: Farwa (full-stack engineer, Pakistan). Built for the **"Agents of Change"
 7. **Don't change what's visible on screen.** The React UI (from Stitch, built in AI Studio/Antigravity) is final. Change data wiring, API calls and logic only.
 8. **OTP / email verification screens stay, with no backend.** People can open the app and use it.
 9. **No passcode for the demo.** `APP_PASSCODE` is optional (empty = real calls open to signed-in users, still limited by the safety rules below).
-10. **Incoming calls are matched on the phone number entered at sign-up**, not a passcode. For the demo there is one account (Farwa's).
+10. **Incoming calls are matched on the phone number entered at sign-up**, not a passcode or a setting. For the demo there is one account (Farwa's).
 
 ### Product principles
 
@@ -82,7 +82,7 @@ firestore.rules    deny all direct client access (only the backend reads/writes 
 - **Phone line**: Twilio number +1 786 964 4762 (bought for the hackathon; Pakistan numbers aren't sold by Twilio). The user's SIM forwards calls to it (`**21*<number>#` all, `**61*<number>#` unanswered, `##21#` off). Twilio Media Streams (8 kHz mu-law over WebSocket) <-> backend <-> **Gemini Live** (native audio, input/output transcription, function calling) via **Vertex AI** (renamed Gemini Enterprise Agent Platform, Apr 2026). No API key on Cloud Run: the service account has `roles/aiplatform.user`.
 - **Agents**: intake (Gemini Flash: text -> booking request), voice caller (Gemini Live), approval gate (deterministic), captions (Gemini Flash), verifier (Gemini Flash + deterministic cross-check), practice partner (Gemini Flash plays the other person).
 - **Data**: Firestore, per user under `users/{uid}` (profile doc with memory, preferences, contacts, privacy, settings) and `users/{uid}/calls/{callId}` (+ `events` subcollection). `phones/{e164}` maps a sign-up phone number to the account that entered it most recently. Audio is never stored.
-- **Incoming call routing** (one shared Twilio number): a call forwarded from a SIM goes to the account that signed up with that SIM's number (Twilio's `ForwardedFrom`). Networks often don't pass that on for forwarding abroad, so the fallback is `LINE_OWNER_PHONE` (Farwa's SIM) -> the account that signed up with it, then `LINE_OWNER_UID`. Anonymous sign-in is per browser, so sign up last on the device used for the demo.
+- **Incoming call routing** (one shared Twilio number): a call forwarded from a SIM goes to the account that signed up with that SIM's number (Twilio's `ForwardedFrom`). Networks often don't pass that on for forwarding abroad, so the fallback is the shared line's owner: the first number anyone entered at sign-up (stored in `settings/line`; `LINE_OWNER_PHONE` overrides it), then `LINE_OWNER_UID`. Anonymous sign-in is per browser, so sign up last on the device used for the demo.
 - **Auth**: Firebase anonymous sign-in in the browser; every API call sends `Authorization: Bearer <Firebase ID token>`; SSE uses `?auth=<token>`. The backend verifies tokens with firebase-admin and scopes every read/write to that uid. `firestore.rules` denies direct client access.
 - **Real vs practice calls**: numbers typed by the user place real calls. The seeded demo contacts and scenario chips ("Hospital Slot", "Daraz Rider", ...) are practice calls simulated by Gemini; they never dial (some seed numbers are real businesses). The backend also refuses real calls to the demo numbers.
 - **Future**: Jazz SIP trunk (arrives after the deadline) replaces Twilio for local Pakistani numbers. PTA hasn't issued CVAS voice licences since 2019; WhatsApp's Business API bans general AI chatbots (Jan 2026); Android only lets preloaded dialers read call audio. So a SIP trunk is the long-term route.
@@ -133,7 +133,7 @@ Auth: `Authorization: Bearer <idToken>` (or `?auth=` for EventSource). Public: `
 | `GOOGLE_CLOUD_PROJECT`, `REGION` | everything | Google Cloud console |
 | `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID` | sign-in | Firebase console > Project settings > Your apps (web app). Enable Authentication > Anonymous |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER=+17869644762` | phone calls | Twilio console |
-| `LINE_OWNER_PHONE` | incoming calls when Twilio doesn't know which SIM forwarded them | your own SIM number (the one you sign up with) |
+| `LINE_OWNER_PHONE` | optional override: who gets incoming calls Twilio can't attribute (default: the first number entered at sign-up) | leave empty |
 | `APP_PASSCODE` | optional: locks real calls until a browser opens the app once with `?key=<passcode>` | leave empty for the demo |
 | `LIVE_MODEL`, `TEXT_MODEL`, `LIVE_VOICE` | model choice | Vertex AI model garden (check exact IDs) |
 | `GEMINI_API_KEY` | only if not using Vertex AI (`GOOGLE_GENAI_USE_VERTEXAI=false`) | AI Studio |
@@ -160,7 +160,7 @@ Pakistani numbers only (`ALLOWED_PREFIXES=+92`, or an exact list in `ALLOWED_DES
 
 ## Status (4 Dec 2026, late evening)
 
-- Backend: 77 tests pass (`cd backend && python -m pytest -q`).
+- Backend: 78 tests pass (`cd backend && python -m pytest -q`).
 - Frontend: `npx tsc --noEmit` clean, `npm run build` OK; a Playwright run against the local backend went through delegate -> generated card -> answer -> verified outcome -> incoming call, with no console errors.
 - Not yet tried on the real deployment: Firebase sign-in with the real project, and a live Twilio + Gemini Live call through the new UI.
 

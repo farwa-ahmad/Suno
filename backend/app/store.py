@@ -66,6 +66,7 @@ class MemoryStore:
         self.events: dict[str, list[dict]] = {}        # call id -> events
         self.profiles: dict[str, dict] = {}
         self.phones: dict[str, str] = {}
+        self.line_phone: str | None = None  # the first sign-up number: owns the shared Twilio line
 
     async def create_call(self, uid: str, call: dict) -> None:
         self.calls.setdefault(uid, {})[call["id"]] = copy.deepcopy(call)
@@ -119,6 +120,16 @@ class MemoryStore:
     async def clear_phone_owner(self, number: str, uid: str) -> None:
         if self.phones.get(number) == uid:
             self.phones.pop(number)
+
+    async def get_line_phone(self) -> str | None:
+        return self.line_phone
+
+    async def claim_line_phone(self, number: str) -> bool:
+        """The first number anyone signs up with becomes the shared line's owner; later ones don't change it."""
+        if self.line_phone:
+            return False
+        self.line_phone = number
+        return True
 
 
 class FirestoreStore:
@@ -244,6 +255,22 @@ class FirestoreStore:
                 await doc.delete()
         except Exception:  # noqa: BLE001
             log.exception("firestore clear_phone_owner failed")
+
+    async def get_line_phone(self) -> str | None:
+        try:
+            snap = await self.db.collection("settings").document("line").get()
+            return (snap.to_dict() or {}).get("owner_phone") if snap.exists else None
+        except Exception:  # noqa: BLE001
+            log.exception("firestore get_line_phone failed")
+            return None
+
+    async def claim_line_phone(self, number: str) -> bool:
+        """The first number anyone signs up with becomes the shared line's owner (create() fails if it exists)."""
+        try:
+            await self.db.collection("settings").document("line").create({"owner_phone": number})
+            return True
+        except Exception:  # noqa: BLE001  (already claimed, or Firestore unavailable)
+            return False
 
 
 _store: MemoryStore | FirestoreStore | None = None

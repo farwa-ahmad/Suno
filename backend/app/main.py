@@ -317,6 +317,8 @@ async def update_profile(update: ProfileUpdate, uid: str = Depends(current_user)
             # Calls forwarded from this number reach this account. Until sign-up verifies the number
             # by SMS, the account that entered it most recently gets its calls.
             await store.set_phone_owner(new_number, uid)
+            # One shared Twilio number for now: the first number entered at sign-up owns it.
+            await store.claim_line_phone(new_number)
     return await store.save_profile(uid, fields)
 
 
@@ -362,7 +364,13 @@ async def line_info(uid: str = Depends(current_user)) -> dict:
     store = get_store()
     phone = _safe_number((await store.get_profile(uid)).get("phone") or "")
     owner = await store.get_phone_owner(phone) if phone.startswith("+") else None
-    return {"forward_to": get_settings().twilio_from_number, "your_number": phone, "receives_calls": owner == uid}
+    line_phone = get_settings().line_owner_phone or await store.get_line_phone() or ""
+    return {
+        "forward_to": get_settings().twilio_from_number,
+        "your_number": phone,
+        "receives_calls": owner == uid,
+        "owns_shared_line": bool(line_phone) and _safe_number(line_phone) == phone and owner == uid,
+    }
 
 
 # --- Calls --------------------------------------------------------------------
@@ -712,10 +720,10 @@ async def web_media(ws: WebSocket, call_id: str) -> None:
 
 async def _owner_of_forwarded_call(forwarded_from: str) -> str:
     """Which account a call forwarded to the Twilio number belongs to: the one that signed up with the
-    number that forwarded it. Twilio only knows that number when the caller's network passes it on, so
-    LINE_OWNER_PHONE (your own SIM) is the fallback."""
+    number that forwarded it. Twilio only knows that number when the caller's network passes it on, so the
+    fallback is the line's owner: the first number anyone entered at sign-up (or LINE_OWNER_PHONE, if set)."""
     store, settings = get_store(), get_settings()
-    for number in (forwarded_from, settings.line_owner_phone):
+    for number in (forwarded_from, settings.line_owner_phone or await store.get_line_phone()):
         number = _safe_number(number) if number else ""
         owner = await store.get_phone_owner(number) if number.startswith("+") else None
         if owner:

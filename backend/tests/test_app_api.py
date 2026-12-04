@@ -167,3 +167,14 @@ def test_practice_calls_work_without_gemini(client):
 
 def test_classic_passcode_account_still_works(client):
     assert client.get("/api/profile", headers=HEADERS).status_code == 200
+
+
+def test_first_signup_number_owns_the_shared_line(client):
+    """Without LINE_OWNER_PHONE: the first number entered at sign-up gets calls Twilio can't attribute."""
+    client.put("/api/profile", json={"phone": "0300 1112233"}, headers=ALICE)
+    client.put("/api/profile", json={"phone": "0333 4445566"}, headers=BOB)  # signs up later
+    assert client.get("/api/line", headers=ALICE).json()["owns_shared_line"] is True
+    assert client.get("/api/line", headers=BOB).json()["owns_shared_line"] is False
+    client.post("/twilio/incoming", data={"From": "+923009998877", "To": "+17869644762", "CallSid": "CA88"})
+    assert [c["mode"] for c in client.get("/api/calls", headers=ALICE).json()] == ["incoming"]
+    assert client.get("/api/calls", headers=BOB).json() == []
