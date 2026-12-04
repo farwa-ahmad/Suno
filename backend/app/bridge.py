@@ -157,9 +157,9 @@ async def _open_live(stack: AsyncExitStack, session: CallSession):
         except Exception as exc:  # noqa: BLE001  (a rejected setup: try the next, shorter list)
             if not languages or index == len(tiers) - 1:
                 raise
-            rcvd = getattr(exc, "rcvd", None)
-            code = getattr(rcvd, "code", None)
-            log.warning("Gemini Live refused transcription languages %s (%s %s); trying the next list", languages, code, getattr(rcvd, "reason", exc))
+            rcvd = getattr(exc, "rcvd", None)  # websockets' ConnectionClosed carries the close frame
+            code = getattr(rcvd, "code", None) or getattr(exc, "code", None)  # google.genai's APIError carries .code
+            log.warning("Gemini Live refused transcription languages %s (%s: %s); trying the next list", languages, code, str(exc)[:200])
             if code == 1007:  # invalid setup: don't offer this list again
                 _language_tier = index + 1
             continue

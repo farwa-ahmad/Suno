@@ -3,6 +3,7 @@ import asyncio
 from contextlib import AsyncExitStack
 from types import SimpleNamespace
 
+from google.genai.errors import APIError
 from websockets.exceptions import ConnectionClosedError
 from websockets.frames import Close
 
@@ -15,6 +16,8 @@ def test_language_lists_leave_out_hindi_and_punjabi():
         assert not any(code.split("-")[0] in {"hi", "pa"} for code in tier)
     assert all("ur-PK" in tier and "en-US" in tier for tier in tiers[:-1])
     assert tiers[-1] == []  # last resort: automatic detection
+    assert all(len(tier) <= 20 for tier in tiers)  # Gemini refuses more than 20 codes
+    assert not any(code.startswith("mr") for tier in tiers for code in tier)  # Marathi is written in Hindi script
     assert caller._transcription(["ur-PK", "en-US"]).language_codes == ["ur-PK", "en-US"]
     assert caller._transcription([]).language_codes is None
 
@@ -30,7 +33,9 @@ def test_a_refused_language_list_falls_back_to_a_shorter_one(monkeypatch):
 
         async def __aenter__(self):
             tried.append(self.languages)
-            if len(self.languages or []) > 2:  # Gemini refuses the long lists at setup
+            if len(self.languages or []) > 6:  # refused the way google.genai reports it
+                raise APIError(1007, {"error": {"message": "language_codes cannot contain more than 20 entries."}})
+            if len(self.languages or []) > 2:  # refused as a raw WebSocket close
                 raise ConnectionClosedError(Close(1007, "Invalid resource field value in the request."), None)
             return "live-session"
 
