@@ -22,6 +22,9 @@ def test_live_client_keeps_the_api_key_off_vertex(monkeypatch):
     )
     genai_client.get_live_client.cache_clear()
     try:
-        assert genai_client.get_live_client()._api_client.vertexai is False
+        client = genai_client.get_live_client()
+        assert client._api_client.vertexai is False
+        # The Live endpoint only exists on v1beta (the SDK's default, v1, answers 404).
+        assert client._api_client._http_options.api_version == "v1beta"
     finally:
         genai_client.get_live_client.cache_clear()
