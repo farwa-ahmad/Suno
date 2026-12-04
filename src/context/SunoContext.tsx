@@ -187,23 +187,26 @@ function mergeRecords(server: CallRecord[], local: CallRecord[]): CallRecord[] {
   return [...server, ...local.filter((r) => !ids.has(r.id) && !r.real)];
 }
 
+/** Picks the English or Urdu text for a label, by the app's language. */
+const pick = (lang: LanguageCode, en: string, ur: string) => (lang === 'ur' ? ur : en);
+
 /** Applies one backend event to the live call shown on screen. */
-function applyCallEvent(prev: ActiveCallSession, ev: CallEvent): ActiveCallSession {
+function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCode = 'en'): ActiveCallSession {
   const time = formatSeconds(prev.elapsedSeconds);
   switch (ev.type) {
     case 'status': {
       const status = String(ev.status);
       const labels: Record<string, string> = {
-        ringing: `Ringing ${prev.contactName}…`,
+        ringing: pick(lang, `Ringing ${prev.contactName}…`, `${prev.contactName} کو گھنٹی جا رہی ہے…`),
         connected:
           prev.mode === 'ai' && !prev.isTakenOver
-            ? 'Suno AI connected · Disclosed assistant greeting'
-            : 'Live Urdu & English captions active',
-        failed: 'The call could not be placed',
-        busy: 'The line was busy',
-        'no-answer': 'Nobody answered',
-        canceled: 'Call cancelled',
-        ended: 'Call ended',
+            ? pick(lang, 'Suno AI connected · Disclosed assistant greeting', 'سُنو اے آئی منسلک · اے آئی تعارف کروا دیا گیا')
+            : pick(lang, 'Live Urdu & English captions active', 'اردو اور انگریزی براہِ راست کیپشنز فعال ہیں'),
+        failed: pick(lang, 'The call could not be placed', 'کال نہیں مل سکی'),
+        busy: pick(lang, 'The line was busy', 'لائن مصروف تھی'),
+        'no-answer': pick(lang, 'Nobody answered', 'کسی نے کال نہیں اٹھائی'),
+        canceled: pick(lang, 'Call cancelled', 'کال منسوخ کر دی گئی'),
+        ended: pick(lang, 'Call ended', 'کال ختم ہو گئی'),
       };
       const label = labels[status];
       const connectedAt = status === 'connected' && ev.ts ? Date.parse(String(ev.ts)) : NaN;
@@ -213,7 +216,9 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent): ActiveCallSessi
         elapsedSeconds: Number.isFinite(connectedAt)
           ? Math.max(0, Math.round((Date.now() - connectedAt) / 1000))
           : prev.elapsedSeconds,
-        lastHeardQuote: status === 'connected' && prev.status !== 'connected' ? 'Call connected. Listening for live speech...' : prev.lastHeardQuote,
+        lastHeardQuote: status === 'connected' && prev.status !== 'connected'
+            ? pick(lang, 'Call connected. Listening for live speech...', 'کال منسلک ہو گئی۔ براہِ راست گفتگو سنی جا رہی ہے...')
+            : prev.lastHeardQuote,
         transcript: label
           ? upsertEntries(prev.transcript, [
               { id: `ev-${ev.id}`, speaker: 'decision', speakerLabel: label, timestamp: time, textEn: label },
@@ -232,8 +237,8 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent): ActiveCallSessi
         speaker === 'caller'
           ? `${prev.contactName} · ${stamp}`
           : speaker === 'ai'
-          ? `Suno AI (Spoken aloud) · ${stamp}`
-          : `You (Spoken aloud) · ${stamp}`;
+          ? `${pick(lang, 'Suno AI (Spoken aloud)', 'سُنو اے آئی (بلند آواز میں)')} · ${stamp}`
+          : `${pick(lang, 'You (Spoken aloud)', 'آپ (بلند آواز میں)')} · ${stamp}`;
       return {
         ...prev,
         lastHeardQuote: speaker === 'caller' && text ? `"${text}"` : prev.lastHeardQuote,
@@ -257,11 +262,12 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent): ActiveCallSessi
     }
     case 'relay': {
       const en = String(ev.message_en ?? '');
+      const ur = String(ev.message_ur ?? '');
       if (!en) return prev;
       return {
         ...prev,
         transcript: upsertEntries(prev.transcript, [
-          { id: `ev-${ev.id}`, speaker: 'decision', speakerLabel: en, timestamp: time, textEn: en, textUr: String(ev.message_ur ?? '') || undefined },
+          { id: `ev-${ev.id}`, speaker: 'decision', speakerLabel: pick(lang, en, ur || en), timestamp: time, textEn: en, textUr: ur || undefined },
         ]),
       };
     }
@@ -278,7 +284,7 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent): ActiveCallSessi
         activeCard: null,
         transcript: timedOut
           ? upsertEntries(prev.transcript, [
-              { id: `ev-${ev.id}`, speaker: 'decision', speakerLabel: 'No reply in time · Suno carried on', timestamp: time, textEn: 'No reply in time' },
+              { id: `ev-${ev.id}`, speaker: 'decision', speakerLabel: pick(lang, 'No reply in time · Suno carried on', 'وقت پر جواب نہیں آیا · سُنو نے بات جاری رکھی'), timestamp: time, textEn: pick(lang, 'No reply in time', 'وقت پر جواب نہیں آیا') },
             ])
           : prev.transcript,
       };
@@ -371,6 +377,9 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   const [userPhone, setUserPhone] = useState(initial.userPhone);
   const [userCity, setUserCity] = useState(initial.userCity);
   const [lang, setLangState] = useState<LanguageCode>(initial.lang);
+  // Real-call event streams outlive renders; they read the current language from here.
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const [theme, setThemeState] = useState<'light' | 'dark'>(initial.theme);
 
   const [contacts, setContacts] = useState<Contact[]>(initial.contacts);
@@ -774,7 +783,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
 
   const handleCallEvent = useCallback(
     (callId: string, ev: CallEvent) => {
-      setActiveCall((prev) => (prev && prev.backendId === callId ? applyCallEvent(prev, ev) : prev));
+      setActiveCall((prev) => (prev && prev.backendId === callId ? applyCallEvent(prev, ev, langRef.current) : prev));
       if (ev.type === 'error') setAiError(String(ev.message ?? 'The voice agent hit a problem.'));
       if (ev.type === 'question') alertUser();
       if (ev.type === 'relay' && ev.urgent) alertUser();
@@ -809,7 +818,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     taskPrompt?: string;
   }): ActiveCallSession => ({
     id: `active-${Date.now()}`,
-    contactName: params.contactName || prettyNumber(params.contactNumber) || 'Unknown caller',
+    contactName: params.contactName || prettyNumber(params.contactNumber) || pick(langRef.current, 'Unknown caller', 'نامعلوم کالر'),
     contactNumber: params.contactNumber,
     mode: params.mode,
     language: params.language ?? 'Urdu + Eng',
@@ -817,7 +826,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     elapsedSeconds: 0,
     isPaused: false,
     isTakenOver: false,
-    lastHeardQuote: 'Calling… waiting for them to answer.',
+    lastHeardQuote: pick(langRef.current, 'Calling… waiting for them to answer.', 'کال کی جا رہی ہے… ان کے جواب کا انتظار ہے۔'),
     transcript: [],
     activeCard: null,
     status: 'dialing',
@@ -827,7 +836,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     async (params: { contactName: string; contactNumber: string; mode: CallMode; language?: DelegateLanguage; taskPrompt?: string }) => {
       const session = newRealSession(params);
       session.transcript = [
-        { id: `sys-${Date.now()}`, speaker: 'decision', speakerLabel: `Calling ${session.contactName}…`, timestamp: '00:00', textEn: 'Calling' },
+        { id: `sys-${Date.now()}`, speaker: 'decision', speakerLabel: pick(langRef.current, `Calling ${session.contactName}…`, `${session.contactName} کو کال کی جا رہی ہے…`), timestamp: '00:00', textEn: pick(langRef.current, 'Calling', 'کال کی جا رہی ہے') },
       ];
       setActiveCall(session);
       navigate('active-call');
@@ -863,7 +872,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
                 status: 'failed',
                 transcript: [
                   ...prev.transcript,
-                  { id: `sys-failed-${Date.now()}`, speaker: 'decision', speakerLabel: 'The call could not be placed', timestamp: '00:00', textEn: 'Failed' },
+                  { id: `sys-failed-${Date.now()}`, speaker: 'decision', speakerLabel: pick(langRef.current, 'The call could not be placed', 'کال نہیں مل سکی'), timestamp: '00:00', textEn: pick(langRef.current, 'Failed', 'ناکام') },
                 ],
               }
             : prev
@@ -883,7 +892,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         backendId: callId,
         status: 'ringing',
         isTakenOver: params.mode === 'assisted',
-        lastHeardQuote: 'Call connected. Listening for live speech...',
+        lastHeardQuote: pick(langRef.current, 'Call connected. Listening for live speech...', 'کال منسلک ہو گئی۔ براہِ راست گفتگو سنی جا رہی ہے...'),
       };
       setActiveCall(session);
       navigate('active-call');
