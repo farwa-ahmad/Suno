@@ -68,9 +68,11 @@ gcloud run deploy "$SERVICE" \
   --memory 1Gi \
   --set-env-vars "^@^${ENV_VARS}"
 
-URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
-if [[ "$URL" != "$RUN_URL" ]]; then
+# Cloud Run serves the service on two addresses; keep the predictable one for Twilio if it answers.
+URL="$RUN_URL"
+if ! curl -fsS -m 15 "$RUN_URL/healthz" >/dev/null 2>&1; then
   # A very long service name gets no predictable address, so hand Twilio the one Cloud Run assigned.
+  URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
   gcloud run services update "$SERVICE" --region "$REGION" --update-env-vars "PUBLIC_BASE_URL=${URL}" >/dev/null
 fi
 
@@ -83,7 +85,7 @@ if [[ -n "${CUSTOM_URL:-}" ]]; then
   elif gcloud beta run domain-mappings create --service="$SERVICE" --domain="$DOMAIN" --region "$REGION" >/dev/null; then
     SHORT_URL="https://${DOMAIN}"
   else
-    echo "Couldn't claim https://${DOMAIN}. The name may be taken: set another CUSTOM_URL in .env and run ./deploy.sh again." >&2
+    echo "Couldn't claim https://${DOMAIN} (taken, or Google wants it verified for this project). The run.app address works; leave CUSTOM_URL empty to skip this." >&2
   fi
 fi
 
