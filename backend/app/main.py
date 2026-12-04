@@ -49,7 +49,9 @@ from .store import DEFAULT_PRIVACY, get_store
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("suno")
 
-app = FastAPI(title="Suno")
+# FastAPI's built-in OpenTelemetry hooks are off: some Google libraries register a telemetry provider,
+# and newer opentelemetry-api versions reject FastAPI 0.165's logger call (every request would fail).
+app = FastAPI(title="Suno", telemetry={"tracing": False, "metrics": False, "logs": False})
 app.include_router(practice.router)
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BACKEND_DIR / "static"
