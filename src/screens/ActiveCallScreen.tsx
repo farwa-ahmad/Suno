@@ -5,6 +5,8 @@ import { formatSeconds, useSuno } from '../context/SunoContext';
 
 export function ActiveCallScreen() {
   const {
+    t,
+    lang,
     activeCall,
     aiLoading,
     aiError,
@@ -33,10 +35,10 @@ export function ActiveCallScreen() {
             call
           </span>
           <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-            No active call
+            {t.noActiveCallTitle}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Start a live captioned call from the Dialer or delegate a call to Suno AI.
+            {t.noActiveCallSub}
           </p>
           <div className="flex gap-gutter-sm">
             <button
@@ -44,14 +46,14 @@ export function ActiveCallScreen() {
               onClick={() => navigate('dialer')}
               className="min-h-[48px] px-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container transition-colors"
             >
-              Open Dialer
+              {t.openDialerBtn}
             </button>
             <button
               type="button"
               onClick={() => loadScenarioPreset('aga_khan')}
               className="min-h-[48px] px-5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
             >
-              Resume Demo Call
+              {t.resumeDemoCallBtn}
             </button>
           </div>
         </div>
@@ -67,7 +69,15 @@ export function ActiveCallScreen() {
     await sendTypedReply(trimmed);
   };
 
-  const quickReplies = ['Please speak slowly', 'Send SMS details', 'Thank you'];
+  const quickReplies = [t.quickReplySlowly, t.quickReplySms, t.quickReplyThanks];
+
+  const scenarioOptions = [
+    ['aga_khan', t.scenarioAgaKhan, 'card-aga-khan'],
+    ['daraz_courier', t.scenarioDaraz, 'card-daraz'],
+    ['kelectric_input', t.scenarioKelectric, 'card-kelectric'],
+    ['memory_disclosure', t.scenarioMemoryCheck, 'card-memory-check'],
+    ['urdu_plumber', t.scenarioUrduPlumber, 'card-urdu-plumber'],
+  ] as const;
 
   return (
     <div className="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col">
@@ -79,10 +89,10 @@ export function ActiveCallScreen() {
               <button
                 type="button"
                 onClick={() => navigate('home')}
-                aria-label="Minimize to Home"
+                aria-label={t.minimizeToHomeLabel}
                 className="w-10 h-10 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center shrink-0 transition-colors"
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                <span className="material-symbols-outlined text-[20px] rtl:rotate-180" aria-hidden="true">
                   arrow_back
                 </span>
               </button>
@@ -100,7 +110,7 @@ export function ActiveCallScreen() {
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   graphic_eq
                 </span>
-                HD Captions
+                {t.hdCaptionsBadge}
               </span>
             </div>
           </div>
@@ -118,10 +128,10 @@ export function ActiveCallScreen() {
                 </span>
                 <div className="flex flex-col min-w-0">
                   <span className="font-label text-label-md text-on-warning-container dark:text-dark-on-tertiary-container truncate">
-                    Agent waiting for your reply
+                    {t.agentWaitingTitle}
                   </span>
                   <span className="font-label text-label-sm text-on-warning-container dark:text-dark-on-tertiary-container truncate">
-                    Suno asked the other person to hold briefly
+                    {t.agentWaitingSub}
                   </span>
                 </div>
               </div>
@@ -130,7 +140,7 @@ export function ActiveCallScreen() {
                 onClick={() => navigate('human-approval')}
                 className="px-2.5 py-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-on-warning-container dark:text-dark-on-tertiary-container font-label text-label-sm border border-warning/30 dark:border-dark-tertiary/40 shrink-0 hover:opacity-90"
               >
-                Full view
+                {t.fullViewBtn}
               </button>
             </div>
           )}
@@ -138,26 +148,25 @@ export function ActiveCallScreen() {
           {/* Scenario switcher bar for testing all 5 Dynamic AI Cards seamlessly */}
           <div className="flex items-center gap-1.5 overflow-x-auto pt-1">
             <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-              Cards:
+              {t.cardsBarLabel}
             </span>
-            {(
-              [
-                ['aga_khan', 'Hospital Slot'],
-                ['daraz_courier', 'Daraz Rider'],
-                ['kelectric_input', 'K-Electric'],
-                ['memory_disclosure', 'Memory Check'],
-                ['urdu_plumber', 'اردو RTL'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => loadScenarioPreset(key)}
-                className="min-h-[30px] px-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
-              >
-                {label}
-              </button>
-            ))}
+            {scenarioOptions.map(([key, label, cardId]) => {
+              const isSelected = activeCall.activeCard?.id === cardId;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => loadScenarioPreset(key)}
+                  className={`min-h-[30px] px-2.5 rounded-full border font-label text-label-sm whitespace-nowrap shrink-0 transition-colors ${
+                    isSelected
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-transparent'
+                      : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </header>
 
@@ -181,7 +190,7 @@ export function ActiveCallScreen() {
                   }}
                   className="px-3 py-1 rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-sm shrink-0"
                 >
-                  Retry
+                  {t.retryBtn}
                 </button>
               </div>
             )}
@@ -201,7 +210,7 @@ export function ActiveCallScreen() {
                         {entry.speakerLabel}
                       </span>
                     </div>
-                    <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">
+                    <span dir="ltr" className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">
                       {entry.timestamp}
                     </span>
                   </div>
@@ -224,7 +233,33 @@ export function ActiveCallScreen() {
                 );
               }
 
-              // Caller turn with English + Urdu bilingual caption
+              // Caller turn with bilingual caption (Urdu primary when lang === 'ur')
+              if (lang === 'ur' && entry.textUr) {
+                return (
+                  <div key={entry.id} className="flex flex-col gap-gutter-xs max-w-[88%]">
+                    <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {entry.speakerLabel}
+                    </span>
+                    <div className="rounded-lg rounded-tl-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+                      <p
+                        className="font-urdu text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty text-right"
+                        dir="rtl"
+                        lang="ur"
+                      >
+                        {entry.textUr}
+                      </p>
+                      <p
+                        dir="ltr"
+                        lang="en"
+                        className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-left"
+                      >
+                        {entry.textEn}
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <div key={entry.id} className="flex flex-col gap-gutter-xs max-w-[88%]">
                   <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -252,6 +287,7 @@ export function ActiveCallScreen() {
             {activeCall.activeCard && (
               <div className="md:hidden">
                 <DynamicInteractionCard
+                  key={`${activeCall.activeCard.id}-${lang}`}
                   card={activeCall.activeCard}
                   disabled={aiLoading}
                   onResolve={(summary, spoken) => void resolveInteractionCard(summary, spoken)}
@@ -265,7 +301,7 @@ export function ActiveCallScreen() {
                   progress_activity
                 </span>
                 <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Transcribing &amp; translating live speech...
+                  {t.transcribingLabel}
                 </span>
               </div>
             )}
@@ -278,6 +314,7 @@ export function ActiveCallScreen() {
             {activeCall.activeCard && (
               <div className="hidden md:block">
                 <DynamicInteractionCard
+                  key={`${activeCall.activeCard.id}-${lang}`}
                   card={activeCall.activeCard}
                   disabled={aiLoading}
                   onResolve={(summary, spoken) => void resolveInteractionCard(summary, spoken)}
@@ -306,7 +343,7 @@ export function ActiveCallScreen() {
                   onClick={() => void requestNextCallerTurn()}
                   className="min-h-[40px] px-3.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container border border-light-secondary/30 dark:border-dark-secondary/30 font-label text-label-md text-light-on-secondary-container dark:text-dark-on-secondary-container whitespace-nowrap disabled:opacity-50"
                 >
-                  Next caller turn
+                  {t.nextCallerTurnBtn}
                 </button>
               </div>
 
@@ -316,17 +353,17 @@ export function ActiveCallScreen() {
                   type="text"
                   value={replyInput}
                   onChange={(e) => setReplyInput(e.target.value)}
-                  placeholder="Type reply to speak aloud..."
-                  aria-label="Type reply to speak aloud"
+                  placeholder={t.typeReplyPlaceholder}
+                  aria-label={t.typeReplyPlaceholder}
                   className="min-h-[48px] flex-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline dark:border-dark-outline px-4 py-2.5 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={aiLoading || !replyInput.trim()}
-                  aria-label="Speak reply aloud"
+                  aria-label={t.speakReplyLabel}
                   className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container shrink-0 disabled:opacity-50 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[20px] rtl:rotate-180" aria-hidden="true">
                     send
                   </span>
                 </button>
@@ -346,7 +383,7 @@ export function ActiveCallScreen() {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     front_hand
                   </span>
-                  <span>{activeCall.isTakenOver ? 'Resume AI' : 'Take over call'}</span>
+                  <span>{activeCall.isTakenOver ? t.resumeAiBtn : t.takeOverCallBtn}</span>
                 </button>
                 <button
                   type="button"
@@ -357,7 +394,7 @@ export function ActiveCallScreen() {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     call_end
                   </span>
-                  <span>End call</span>
+                  <span>{t.endCallBtn}</span>
                 </button>
               </div>
             </footer>

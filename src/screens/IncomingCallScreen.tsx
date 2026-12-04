@@ -2,7 +2,7 @@ import React from 'react';
 import { useSuno } from '../context/SunoContext';
 
 export function IncomingCallScreen() {
-  const { incomingCall, dismissIncomingCall, startLiveCall, navigate } = useSuno();
+  const { t, lang, incomingCall, dismissIncomingCall, startLiveCall, navigate } = useSuno();
 
   const handleAnswerWithSuno = () => {
     dismissIncomingCall();
@@ -43,14 +43,14 @@ export function IncomingCallScreen() {
               ring_volume
             </span>
             <span className="font-label text-label-lg text-on-warning-container dark:text-dark-on-tertiary-container">
-              Incoming call · Ringing
+              {t.incomingRingingHeader}
             </span>
           </div>
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-on-warning-container dark:text-dark-on-tertiary-container font-label text-label-sm border border-warning/30 dark:border-dark-tertiary/40">
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
               vibration
             </span>
-            Haptic + Flash
+            {t.hapticFlashBadge}
           </span>
         </header>
 
@@ -66,7 +66,7 @@ export function IncomingCallScreen() {
 
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-md text-light-secondary dark:text-dark-secondary">
-              {incomingCall.role} · Speaks {incomingCall.languages}
+              {incomingCall.role} · {lang === 'ur' ? 'زبان:' : 'Speaks'} {incomingCall.languages}
             </span>
             <h1 className="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface text-balance">
               {incomingCall.contactName}
@@ -78,7 +78,7 @@ export function IncomingCallScreen() {
 
           <div className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-md max-w-[320px]">
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-              Caller hears a regular ring. Suno starts live captions the moment you answer, or speaks for you if you let AI handle it.
+              {t.incomingDesc}
             </p>
           </div>
         </main>
@@ -93,7 +93,7 @@ export function IncomingCallScreen() {
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               closed_caption
             </span>
-            <span>Answer with Suno</span>
+            <span>{t.answerWithSunoBtn}</span>
           </button>
 
           <button
@@ -104,7 +104,7 @@ export function IncomingCallScreen() {
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               smart_toy
             </span>
-            <span>Let AI handle it</span>
+            <span>{t.letAiHandleBtn}</span>
           </button>
 
           <button
@@ -115,7 +115,7 @@ export function IncomingCallScreen() {
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               call_end
             </span>
-            <span>Decline call</span>
+            <span>{t.declineCallBtn}</span>
           </button>
         </footer>
       </div>
