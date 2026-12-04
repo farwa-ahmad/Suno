@@ -158,11 +158,14 @@ Pakistani numbers only (`ALLOWED_PREFIXES=+92`, or an exact list in `ALLOWED_DES
 - `src/lib/cards.ts` + `DynamicInteractionCard.tsx`: the agent's generated cards (choice, multi_select, form, disclosure, confirm) render in the existing card designs; answers go back as `{answer | values | declined}`.
 - PWA: `public/manifest.webmanifest`, `public/sw.js` (app shell cache; API never cached), icons in `public/icons/`, registered in `src/main.tsx`.
 
-## Status (4 Dec 2026, late evening)
+## Status (4 Dec 2026, 10:40 pm PKT)
 
-- Backend: 78 tests pass (`cd backend && python -m pytest -q`).
-- Frontend: `npx tsc --noEmit` clean, `npm run build` OK; a Playwright run against the local backend went through delegate -> generated card -> answer -> verified outcome -> incoming call, with no console errors.
-- Not yet tried on the real deployment: Firebase sign-in with the real project, and a live Twilio + Gemini Live call through the new UI.
+- **Live:** https://suno-613851186351.us-central1.run.app (Cloud Run service `suno`, project `gdp-event-5emlrc`, us-central1). The Twilio number's "A call comes in" webhook points at `/twilio/incoming` there.
+- Verified on the deployment: the app loads in a browser with no console errors; Firebase anonymous sign-in; per-user profile saved to and read from Firestore; 401 without sign-in; a practice call on Vertex AI Gemini; PWA manifest and service worker served.
+- Gemini setup: text models (captions, intake, verifier, practice) run on Vertex AI in the `global` location (the 3.8 models return 404 in us-central1 for this project). The voice agent uses the Gemini API key (`LIVE_USE_VERTEXAI=false`), where `gemini-3.8-live` is listed; set it to true to try Vertex.
+- Not yet tested: a real phone call through the new UI (needs Farwa's phone). The short `suno-calls.cloud.run` address wasn't granted (Google asked for domain verification), so `CUSTOM_URL` is empty.
+- Gotchas found while deploying: FastAPI 0.165's built-in OpenTelemetry hooks broke every request in the container (turned off in `main.py`); IAM grants can hit "concurrent policy changes" right after Firestore is created (deploy.sh retries); never edit `deploy.sh` while it runs.
+- Backend: 78 tests pass. Frontend: `npx tsc --noEmit` clean, `npm run build` OK.
 
 ## Costs (approx.)
 
