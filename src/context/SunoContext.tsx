@@ -190,9 +190,9 @@ function mergeRecords(server: CallRecord[], local: CallRecord[]): CallRecord[] {
 /** Picks the English or Urdu text for a label, by the app's language. */
 const pick = (lang: LanguageCode, en: string, ur: string) => (lang === 'ur' ? ur : en);
 
-/** The language a voice persona starts calls in: Tariq speaks English first, the others Urdu. */
+/** The language a voice persona starts calls in: Tariq and Sana speak English first, the others Urdu. */
 function personaLanguage(persona: string | undefined): DelegateLanguage {
-  return /^\s*tariq/i.test(persona ?? '') ? 'English' : 'Urdu + Eng';
+  return /^\s*(tariq|sana)\b/i.test(persona ?? '') ? 'English' : 'Urdu + Eng';
 }
 
 /** Applies one backend event to the live call shown on screen. */

@@ -148,13 +148,19 @@ async def _open_live(stack: AsyncExitStack, session: CallSession):
     global _language_tier
     settings = get_settings()
     tiers = caller.TRANSCRIPTION_LANGUAGE_TIERS
-    for index in range(min(_language_tier, len(tiers) - 1), len(tiers)):
+    voice = None  # the persona's voice; the default voice if Gemini refuses it
+    index = min(_language_tier, len(tiers) - 1)
+    while index < len(tiers):
         languages = tiers[index]
         try:
             live = await stack.enter_async_context(
-                get_live_client().aio.live.connect(model=settings.live_model, config=caller.build_live_config(session, languages))
+                get_live_client().aio.live.connect(model=settings.live_model, config=caller.build_live_config(session, languages, voice))
             )
-        except Exception as exc:  # noqa: BLE001  (a rejected setup: try the next, shorter list)
+        except Exception as exc:  # noqa: BLE001  (a rejected setup: try the default voice, then shorter lists)
+            if voice is None and "voice" in str(exc).lower() and session.profile.get("voice") not in (None, settings.live_voice):
+                voice = settings.live_voice
+                log.warning("Gemini Live refused voice %s (%s); using %s", session.profile.get("voice"), str(exc)[:200], voice)
+                continue
             if not languages or index == len(tiers) - 1:
                 raise
             rcvd = getattr(exc, "rcvd", None)  # websockets' ConnectionClosed carries the close frame
@@ -162,6 +168,7 @@ async def _open_live(stack: AsyncExitStack, session: CallSession):
             log.warning("Gemini Live refused transcription languages %s (%s: %s); trying the next list", languages, code, str(exc)[:200])
             if code == 1007:  # invalid setup: don't offer this list again
                 _language_tier = index + 1
+            index += 1
             continue
         log.info("Gemini Live transcription languages: %s", ", ".join(languages) if languages else "automatic")
         return live

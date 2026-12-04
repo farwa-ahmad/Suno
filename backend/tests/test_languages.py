@@ -44,7 +44,7 @@ def test_a_refused_language_list_falls_back_to_a_shorter_one(monkeypatch):
 
     client = SimpleNamespace(aio=SimpleNamespace(live=SimpleNamespace(connect=lambda *, model, config: Connect(config))))
     monkeypatch.setattr(bridge, "get_live_client", lambda: client)
-    monkeypatch.setattr(bridge.caller, "build_live_config", lambda session, languages=None: languages)
+    monkeypatch.setattr(bridge.caller, "build_live_config", lambda session, languages=None, voice=None: languages)
     monkeypatch.setattr(bridge, "_language_tier", 0)
 
     async def open_once():
@@ -64,7 +64,41 @@ def test_persona_sets_the_starting_language_and_pace_is_ignored():
     from app.main import agent_profile
 
     tariq = agent_profile({"name": "Farwa", "settings": {"voicePersona": "Tariq (Clear, English)", "speakingPace": "0.85x Slower"}})
-    assert (tariq["voice"], tariq["default_language"]) == ("Charon", "English")
+    assert (tariq["voice"], tariq["default_language"]) == ("Iapetus", "English")
     assert "slower" not in (tariq.get("standing_instructions") or "").lower()  # speaking pace was removed
     ayesha = agent_profile({"name": "Farwa", "settings": {"voicePersona": "Ayesha (Warm, Urdu/Eng)"}})
     assert (ayesha["agent_gender"], ayesha["default_language"]) == ("female", "Urdu + Eng")
+
+
+def test_a_refused_persona_voice_falls_back_to_the_default_voice(monkeypatch):
+    from app import bridge
+    from app.config import get_settings
+
+    tried = []
+
+    class Connect:
+        def __init__(self, voice):
+            self.voice = voice
+
+        async def __aenter__(self):
+            tried.append(self.voice)
+            if self.voice is None:  # the persona's voice
+                raise APIError(1007, {"error": {"message": "Invalid voice name: Sulafat"}})
+            return "live-session"
+
+        async def __aexit__(self, *exc):
+            return False
+
+    client = SimpleNamespace(aio=SimpleNamespace(live=SimpleNamespace(connect=lambda *, model, config: Connect(config))))
+    monkeypatch.setattr(bridge, "get_live_client", lambda: client)
+    monkeypatch.setattr(bridge.caller, "build_live_config", lambda session, languages=None, voice=None: voice)
+    monkeypatch.setattr(bridge, "_language_tier", 0)
+    session = SimpleNamespace(profile={"voice": "Sulafat"})
+
+    async def open_once():
+        async with AsyncExitStack() as stack:
+            return await bridge._open_live(stack, session)
+
+    assert asyncio.run(open_once()) == "live-session"
+    assert tried == [None, get_settings().live_voice]
+    assert bridge._language_tier == 0  # a refused voice says nothing about the language list

@@ -10,6 +10,7 @@ export function SettingsScreen() {
     { value: 'Zaid (Calm, Urdu/Eng)', label: lang === 'ur' ? 'زید (پُرسکون، اردو سے آغاز)' : 'Zaid (Calm, starts in Urdu)' },
     { value: 'Ayesha (Warm, Urdu/Eng)', label: lang === 'ur' ? 'عائشہ (نرم لہجہ، اردو سے آغاز)' : 'Ayesha (Warm, starts in Urdu)' },
     { value: 'Tariq (Clear, English)', label: lang === 'ur' ? 'طارق (واضح، انگریزی سے آغاز)' : 'Tariq (Clear, starts in English)' },
+    { value: 'Sana (Clear, English)', label: lang === 'ur' ? 'ثنا (واضح، انگریزی سے آغاز)' : 'Sana (Clear, starts in English)' },
   ];
   const usagePercent = Math.min(
     100,

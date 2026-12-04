@@ -69,10 +69,12 @@ DEMO_NUMBERS = {_safe_number(n) for n in ("+92 21 111 911 911", "+92 321 4458920
 
 # Voice personas in Settings -> (Gemini Live voice, grammatical gender of the voice)
 # ... and the language the persona starts calls in (a call's own language choice overrides it)
+# Voices chosen to match each persona's label (Google's voice catalog descriptions in the comments).
 VOICES = {
-    "zaid": ("Puck", "male", "Urdu + Eng"),
-    "ayesha": ("Kore", "female", "Urdu + Eng"),
-    "tariq": ("Charon", "male", "English"),
+    "zaid": ("Schedar", "male", "Urdu + Eng"),      # Calm: "Even, balanced, and steady"
+    "ayesha": ("Sulafat", "female", "Urdu + Eng"),  # Warm: "Warm, inviting, and comforting"
+    "tariq": ("Iapetus", "male", "English"),        # Clear: "Clear, crisp, and articulate"
+    "sana": ("Erinome", "female", "English"),       # Clear: "Clear, articulate, and precise"
 }
 
 BOOKING_WORDS = re.compile(r"\b(book|booking|appointment|appoint|slot|reserv|consult|check-?up)", re.IGNORECASE)
