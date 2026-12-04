@@ -70,7 +70,7 @@ gcloud run deploy "$SERVICE" \
 
 # Cloud Run serves the service on two addresses; keep the predictable one for Twilio if it answers.
 URL="$RUN_URL"
-if ! curl -fsS -m 15 "$RUN_URL/healthz" >/dev/null 2>&1; then
+if ! curl -fsS -m 15 "$RUN_URL/api/config" >/dev/null 2>&1; then  # not /healthz: Cloud Run reserves it
   # A very long service name gets no predictable address, so hand Twilio the one Cloud Run assigned.
   URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
   gcloud run services update "$SERVICE" --region "$REGION" --update-env-vars "PUBLIC_BASE_URL=${URL}" >/dev/null
