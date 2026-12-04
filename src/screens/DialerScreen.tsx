@@ -18,10 +18,28 @@ const KEYPAD_KEYS = [
   { digit: '#', letters: '' },
 ];
 
-/** A phone number as typed, pasted or tapped: digits, with an optional + at the start (no letters, * or #). */
+/**
+ * A phone number as typed, pasted or tapped: digits and the spaces between groups (+92 21 111 911 911),
+ * with an optional + at the start. Dashes, dots and brackets in a pasted number become spaces;
+ * letters, * and # are dropped. At most 15 digits (the E.164 limit).
+ */
 function cleanNumber(value: string): string {
-  const digits = value.replace(/\D/g, '').slice(0, 15); // E.164 numbers have at most 15 digits
-  return (value.trim().startsWith('+') ? '+' : '') + digits;
+  const plus = value.trimStart().startsWith('+');
+  const body = value
+    .replace(/[-().\/]/g, ' ')
+    .replace(/[^\d ]/g, '')
+    .replace(/ {2,}/g, ' ')
+    .trimStart();
+  let digits = 0;
+  let out = '';
+  for (const ch of body) {
+    if (ch !== ' ') {
+      if (digits === 15) break;
+      digits += 1;
+    }
+    out += ch;
+  }
+  return (plus ? '+' : '') + out;
 }
 
 export function DialerScreen() {
