@@ -290,7 +290,7 @@ export function ActiveCallScreen() {
                   key={`${activeCall.activeCard.id}-${lang}`}
                   card={activeCall.activeCard}
                   disabled={aiLoading}
-                  onResolve={(summary, spoken) => void resolveInteractionCard(summary, spoken)}
+                  onResolve={(summary, spoken, answer) => void resolveInteractionCard(summary, spoken, answer)}
                 />
               </div>
             )}
@@ -317,7 +317,7 @@ export function ActiveCallScreen() {
                   key={`${activeCall.activeCard.id}-${lang}`}
                   card={activeCall.activeCard}
                   disabled={aiLoading}
-                  onResolve={(summary, spoken) => void resolveInteractionCard(summary, spoken)}
+                  onResolve={(summary, spoken, answer) => void resolveInteractionCard(summary, spoken, answer)}
                 />
               </div>
             )}

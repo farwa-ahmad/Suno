@@ -10,17 +10,22 @@ import {
   getPresetCards,
 } from '../data/seedData';
 import { TRANSLATIONS, Translations } from '../data/translations';
+import { api, initAuth, numberKey, prettyNumber, streamUrl } from '../lib/api';
+import { cardFromQuestion, QuestionEvent } from '../lib/cards';
 import {
   ActiveCallSession,
   CallMode,
   CallRecord,
   CallingPreference,
+  CardAnswer,
   Contact,
   DelegateLanguage,
+  DynamicInteractionCard,
   LanguageCode,
   MemoryContextChip,
   ScreenId,
   SunoSettings,
+  TranscriptEntry,
 } from '../types/suno';
 
 export function formatSeconds(totalSeconds: number): string {
@@ -30,6 +35,26 @@ export function formatSeconds(totalSeconds: number): string {
   const secs = (totalSeconds % 60).toString().padStart(2, '0');
   return `${mins}:${secs}`;
 }
+
+/**
+ * Numbers in the seeded demo data only ever get practice calls (Gemini plays the other person):
+ * some of them belong to real businesses. Any other number places a real phone call.
+ */
+const PRACTICE_NUMBERS = new Set(
+  [
+    ...SEED_CONTACTS.map((c) => c.phone),
+    ...SEED_CALL_HISTORY.map((c) => c.contactNumber),
+    '+92 21 111 911 911',
+    '+92 300 0000000',
+  ].map(numberKey)
+);
+
+export function isPracticeNumber(raw: string): boolean {
+  const key = numberKey(raw);
+  return !key || PRACTICE_NUMBERS.has(key);
+}
+
+const TERMINAL_STATUSES = new Set(['ended', 'completed', 'failed', 'busy', 'no-answer', 'canceled']);
 
 interface IncomingCallState {
   active: boolean;
@@ -66,6 +91,30 @@ interface PersistedState {
   askBeforeAddress: boolean;
   askBeforeCnic: boolean;
   settings: SunoSettings;
+}
+
+/** The per-user profile the backend keeps (Firestore users/{uid}). */
+interface ServerProfile {
+  name?: string;
+  phone?: string;
+  city?: string;
+  memory?: MemoryContextChip[];
+  preferences?: CallingPreference[];
+  contacts?: Contact[];
+  ask_before_address?: boolean;
+  ask_before_cnic?: boolean;
+  settings?: Partial<SunoSettings>;
+  lang?: string;
+  theme?: string;
+  onboarded?: boolean;
+}
+
+// Backend call events (see backend/app/events.py).
+interface CallEvent {
+  id: string;
+  type: string;
+  ts?: string;
+  [key: string]: unknown;
 }
 
 const STORAGE_KEY = 'suno_app_state_v1';
@@ -115,6 +164,138 @@ function loadInitialState(): PersistedState {
   };
 }
 
+function initialsOf(name: string): string {
+  const parts = name.replace(/[^\p{L}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  return (parts.slice(0, 2).map((p) => p[0]).join('') || '?').toUpperCase();
+}
+
+/** Replaces entries with the same id (events can arrive again when a stream reconnects), appends new ones. */
+function upsertEntries(list: TranscriptEntry[], entries: TranscriptEntry[]): TranscriptEntry[] {
+  if (entries.length === 0) return list;
+  const next = [...list];
+  for (const entry of entries) {
+    const index = next.findIndex((e) => e.id === entry.id);
+    if (index >= 0) next[index] = entry;
+    else next.push(entry);
+  }
+  return next;
+}
+
+/** Real call records from the backend come first; seeded and practice records stay below them. */
+function mergeRecords(server: CallRecord[], local: CallRecord[]): CallRecord[] {
+  const ids = new Set(server.map((r) => r.id));
+  return [...server, ...local.filter((r) => !ids.has(r.id) && !r.real)];
+}
+
+/** Picks the English or Urdu text for a label, by the app's language. */
+const pick = (lang: LanguageCode, en: string, ur: string) => (lang === 'ur' ? ur : en);
+
+/** Applies one backend event to the live call shown on screen. */
+function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCode = 'en'): ActiveCallSession {
+  const time = formatSeconds(prev.elapsedSeconds);
+  switch (ev.type) {
+    case 'status': {
+      const status = String(ev.status);
+      const labels: Record<string, string> = {
+        ringing: pick(lang, `Ringing ${prev.contactName}…`, `${prev.contactName} کو گھنٹی جا رہی ہے…`),
+        connected:
+          prev.mode === 'ai' && !prev.isTakenOver
+            ? pick(lang, 'Suno AI connected · Disclosed assistant greeting', 'سُنو اے آئی منسلک · اے آئی تعارف کروا دیا گیا')
+            : pick(lang, 'Live Urdu & English captions active', 'اردو اور انگریزی براہِ راست کیپشنز فعال ہیں'),
+        failed: pick(lang, 'The call could not be placed', 'کال نہیں مل سکی'),
+        busy: pick(lang, 'The line was busy', 'لائن مصروف تھی'),
+        'no-answer': pick(lang, 'Nobody answered', 'کسی نے کال نہیں اٹھائی'),
+        canceled: pick(lang, 'Call cancelled', 'کال منسوخ کر دی گئی'),
+        ended: pick(lang, 'Call ended', 'کال ختم ہو گئی'),
+      };
+      const label = labels[status];
+      const connectedAt = status === 'connected' && ev.ts ? Date.parse(String(ev.ts)) : NaN;
+      return {
+        ...prev,
+        status,
+        elapsedSeconds: Number.isFinite(connectedAt)
+          ? Math.max(0, Math.round((Date.now() - connectedAt) / 1000))
+          : prev.elapsedSeconds,
+        lastHeardQuote: status === 'connected' && prev.status !== 'connected'
+            ? pick(lang, 'Call connected. Listening for live speech...', 'کال منسلک ہو گئی۔ براہِ راست گفتگو سنی جا رہی ہے...')
+            : prev.lastHeardQuote,
+        transcript: label
+          ? upsertEntries(prev.transcript, [
+              { id: `ev-${ev.id}`, speaker: 'decision', speakerLabel: label, timestamp: time, textEn: label },
+            ])
+          : prev.transcript,
+      };
+    }
+    case 'transcript': {
+      const role = String(ev.role);
+      const speaker: TranscriptEntry['speaker'] = role === 'caller' ? 'caller' : role === 'agent' ? 'ai' : 'user';
+      const id = `t-${ev.turn_id}`;
+      const existing = prev.transcript.find((e) => e.id === id);
+      const stamp = existing?.timestamp ?? time;
+      const text = String(ev.text ?? '');
+      const speakerLabel =
+        speaker === 'caller'
+          ? `${prev.contactName} · ${stamp}`
+          : speaker === 'ai'
+          ? `${pick(lang, 'Suno AI (Spoken aloud)', 'سُنو اے آئی (بلند آواز میں)')} · ${stamp}`
+          : `${pick(lang, 'You (Spoken aloud)', 'آپ (بلند آواز میں)')} · ${stamp}`;
+      return {
+        ...prev,
+        lastHeardQuote: speaker === 'caller' && text ? `"${text}"` : prev.lastHeardQuote,
+        transcript: upsertEntries(prev.transcript, [
+          { id, speaker, speakerLabel, timestamp: stamp, textEn: speaker === 'ai' ? `"${text}"` : text, textUr: existing?.textUr },
+        ]),
+      };
+    }
+    case 'caption': {
+      // English + Urdu-script captions of a finished line, from the captions agent.
+      const id = `t-${ev.turn_id}`;
+      const en = String(ev.en ?? '');
+      const ur = String(ev.ur ?? '');
+      return {
+        ...prev,
+        lastHeardQuote: ev.role === 'caller' && en ? `"${en}"` : prev.lastHeardQuote,
+        transcript: prev.transcript.map((e) =>
+          e.id === id ? { ...e, textEn: en ? (e.speaker === 'ai' ? `"${en}"` : en) : e.textEn, textUr: ur || e.textUr } : e
+        ),
+      };
+    }
+    case 'relay': {
+      const en = String(ev.message_en ?? '');
+      const ur = String(ev.message_ur ?? '');
+      if (!en) return prev;
+      return {
+        ...prev,
+        transcript: upsertEntries(prev.transcript, [
+          { id: `ev-${ev.id}`, speaker: 'decision', speakerLabel: pick(lang, en, ur || en), timestamp: time, textEn: en, textUr: ur || undefined },
+        ]),
+      };
+    }
+    case 'question': {
+      const lastHeard = prev.lastHeardQuote.startsWith('"') ? prev.lastHeardQuote : undefined;
+      return { ...prev, isPaused: true, activeCard: cardFromQuestion(ev as unknown as QuestionEvent, lastHeard) };
+    }
+    case 'question_resolved': {
+      if (prev.activeCard?.questionId !== ev.question_id) return prev;
+      const timedOut = ev.answered_by === 'timeout';
+      return {
+        ...prev,
+        isPaused: false,
+        activeCard: null,
+        transcript: timedOut
+          ? upsertEntries(prev.transcript, [
+              { id: `ev-${ev.id}`, speaker: 'decision', speakerLabel: pick(lang, 'No reply in time · Suno carried on', 'وقت پر جواب نہیں آیا · سُنو نے بات جاری رکھی'), timestamp: time, textEn: pick(lang, 'No reply in time', 'وقت پر جواب نہیں آیا') },
+            ])
+          : prev.transcript,
+      };
+    }
+    case 'takeover':
+      return { ...prev, isTakenOver: Boolean(ev.on), mode: ev.on ? 'assisted' : 'ai' };
+    default:
+      return prev;
+  }
+}
+
 interface SunoContextValue {
   screen: ScreenId;
   navigate: (screen: ScreenId) => void;
@@ -133,6 +314,7 @@ interface SunoContextValue {
   contacts: Contact[];
   incomingCall: IncomingCallState;
   dismissIncomingCall: () => void;
+  declineIncomingCall: () => void;
   triggerIncomingCall: (contact?: Contact) => void;
   dialNumber: string;
   setDialNumber: (val: string) => void;
@@ -158,7 +340,7 @@ interface SunoContextValue {
   ) => void;
   sendTypedReply: (text: string) => Promise<void>;
   requestNextCallerTurn: (actionNote?: string) => Promise<void>;
-  resolveInteractionCard: (summary: string, spokenInstruction?: string) => Promise<void>;
+  resolveInteractionCard: (summary: string, spokenInstruction?: string, answer?: CardAnswer) => Promise<void>;
   toggleTakeover: () => void;
   endActiveCall: () => Promise<void>;
   speakTextAloud: (text: string, isUrdu?: boolean) => void;
@@ -195,9 +377,12 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   const [userPhone, setUserPhone] = useState(initial.userPhone);
   const [userCity, setUserCity] = useState(initial.userCity);
   const [lang, setLangState] = useState<LanguageCode>(initial.lang);
+  // Real-call event streams outlive renders; they read the current language from here.
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const [theme, setThemeState] = useState<'light' | 'dark'>(initial.theme);
 
-  const [contacts] = useState<Contact[]>(initial.contacts);
+  const [contacts, setContacts] = useState<Contact[]>(initial.contacts);
   const [callHistory, setCallHistory] = useState<CallRecord[]>(initial.callHistory);
   const [selectedOutcomeId, setSelectedOutcomeId] = useState<string>(initial.callHistory[0]?.id ?? 'call-aga-khan');
 
@@ -234,9 +419,22 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   const [activeCall, setActiveCall] = useState<ActiveCallSession | null>(() => createInitialAgaKhanCall(initial.lang));
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [serverReady, setServerReady] = useState(false);
 
   const activeCallRef = useRef(activeCall);
   activeCallRef.current = activeCall;
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const contactsRef = useRef(contacts);
+  contactsRef.current = contacts;
+
+  // Real calls: the open event stream, the incoming call waiting for an answer, calls already wrapped up.
+  const callStreamRef = useRef<EventSource | null>(null);
+  const pendingIncomingRef = useRef<{ callId: string; number: string } | null>(null);
+  const finishedCallsRef = useRef<Set<string>>(new Set());
+  const finishTimersRef = useRef<Map<string, number>>(new Map());
 
   // Sync HTML dir, lang, and dark class
   useEffect(() => {
@@ -252,7 +450,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     }
   }, [theme]);
 
-  // Persist user data
+  // Persist user data on this device (fast start, works offline)
   useEffect(() => {
     try {
       const payload: PersistedState = {
@@ -357,6 +555,110 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     setThemeState(nextTheme);
   }, []);
 
+  /** Vibrates when the user's attention is needed (Settings > strong vibration). */
+  const alertUser = useCallback(() => {
+    if (!settingsRef.current.strongVibrationPause) return;
+    try {
+      navigator.vibrate?.([300, 120, 300]);
+    } catch {
+      // not supported
+    }
+  }, []);
+
+  // --- Account data (per user, kept by the backend) ------------------------------------
+
+  const refreshRecords = useCallback(async () => {
+    try {
+      const records = await api<CallRecord[]>('/api/records');
+      setCallHistory((prev) => mergeRecords(records, prev));
+    } catch {
+      // offline: keep what's on the device
+    }
+  }, []);
+
+  const refreshUsage = useCallback(async () => {
+    try {
+      const usage = await api<{ minutes_this_month: number }>('/api/usage');
+      setSettings((prev) => ({ ...prev, monthlyMinutesUsed: usage.minutes_this_month }));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Sign in (anonymous Firebase account), then load this account's data, or save this device's data to it.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        await initAuth();
+        const profile = await api<ServerProfile>('/api/profile');
+        if (cancelled) return;
+        if (profile.onboarded) {
+          setIsAuthenticated(true);
+          if (profile.name) setUserName(profile.name);
+          if (profile.phone) setUserPhone(profile.phone);
+          if (profile.city) setUserCity(profile.city);
+          if (profile.memory?.length) setMemoryChips(profile.memory);
+          if (profile.preferences) setPreferences(profile.preferences);
+          if (profile.contacts?.length) setContacts(profile.contacts);
+          if (typeof profile.ask_before_address === 'boolean') setAskBeforeAddress(profile.ask_before_address);
+          if (typeof profile.ask_before_cnic === 'boolean') setAskBeforeCnic(profile.ask_before_cnic);
+          if (profile.settings) setSettings((prev) => ({ ...prev, ...profile.settings }));
+          if (profile.lang === 'en' || profile.lang === 'ur') setLangState(profile.lang);
+          if (profile.theme === 'light' || profile.theme === 'dark') setThemeState(profile.theme);
+          setScreen((current) => (current === 'onboarding' ? 'home' : current));
+        }
+        setServerReady(true);
+        await Promise.all([refreshRecords(), refreshUsage()]);
+      } catch (err) {
+        if (!cancelled) console.warn('Suno: working offline, the server could not be reached.', err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshRecords, refreshUsage]);
+
+  // Save this account's data (debounced) whenever it changes.
+  useEffect(() => {
+    if (!serverReady) return;
+    const timer = window.setTimeout(() => {
+      void api('/api/profile', {
+        method: 'PUT',
+        body: {
+          name: userName,
+          // The sign-up number decides which account incoming calls forwarded from that SIM reach.
+          phone: isAuthenticated ? userPhone : '',
+          city: userCity,
+          memory: memoryChips,
+          preferences,
+          contacts,
+          ask_before_address: askBeforeAddress,
+          ask_before_cnic: askBeforeCnic,
+          settings,
+          lang,
+          theme,
+          onboarded: isAuthenticated,
+        },
+      }).catch(() => undefined);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [
+    serverReady,
+    isAuthenticated,
+    userName,
+    userPhone,
+    userCity,
+    memoryChips,
+    preferences,
+    contacts,
+    askBeforeAddress,
+    askBeforeCnic,
+    settings,
+    lang,
+    theme,
+  ]);
+
   const signIn = useCallback((name: string, phone: string) => {
     const cleanName = name.trim() || 'Bilal Ahmed';
     const cleanPhone = phone.trim() || '+92 300 8249103';
@@ -431,6 +733,244 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     [settings.speakAloudWithBrowserTts, settings.speakingPace]
   );
 
+  // --- Real calls (Twilio + the voice agent), driven by the backend's event stream -----------
+
+  /** When a real call ends: fetch its verified record, add it to history and show the outcome. */
+  const finishRealCall = useCallback(
+    async (callId: string) => {
+      if (finishedCallsRef.current.has(callId)) return;
+      finishedCallsRef.current.add(callId);
+      const timer = finishTimersRef.current.get(callId);
+      if (timer) window.clearTimeout(timer);
+      finishTimersRef.current.delete(callId);
+      if (activeCallRef.current?.backendId === callId) {
+        callStreamRef.current?.close();
+        callStreamRef.current = null;
+      }
+      let record: CallRecord | null = null;
+      try {
+        record = await api<CallRecord>(`/api/calls/${callId}/record`);
+        const saved = record;
+        setCallHistory((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+        setSelectedOutcomeId(saved.id);
+      } catch (err) {
+        setAiError(err instanceof Error ? err.message : 'Could not load the call summary.');
+      }
+      void refreshUsage();
+      setAiLoading(false);
+      const showing = activeCallRef.current?.backendId === callId;
+      if (showing) {
+        setActiveCall(null);
+        if (record && (screenRef.current === 'active-call' || screenRef.current === 'human-approval')) {
+          setScreen('call-outcome');
+        }
+      }
+    },
+    [refreshUsage]
+  );
+
+  /** If the verifier's result doesn't arrive (e.g. nothing was said), wrap up anyway after a pause. */
+  const scheduleFinish = useCallback(
+    (callId: string, delayMs: number) => {
+      if (finishedCallsRef.current.has(callId) || finishTimersRef.current.has(callId)) return;
+      finishTimersRef.current.set(
+        callId,
+        window.setTimeout(() => void finishRealCall(callId), delayMs)
+      );
+    },
+    [finishRealCall]
+  );
+
+  const handleCallEvent = useCallback(
+    (callId: string, ev: CallEvent) => {
+      setActiveCall((prev) => (prev && prev.backendId === callId ? applyCallEvent(prev, ev, langRef.current) : prev));
+      if (ev.type === 'error') setAiError(String(ev.message ?? 'The voice agent hit a problem.'));
+      if (ev.type === 'question') alertUser();
+      if (ev.type === 'relay' && ev.urgent) alertUser();
+      if (ev.type === 'verification' || ev.type === 'closed') void finishRealCall(callId);
+      if (ev.type === 'outcome') scheduleFinish(callId, 3000);
+      if (ev.type === 'status' && TERMINAL_STATUSES.has(String(ev.status))) scheduleFinish(callId, 5000);
+    },
+    [alertUser, finishRealCall, scheduleFinish]
+  );
+
+  const openCallStream = useCallback(
+    async (callId: string) => {
+      callStreamRef.current?.close();
+      const source = new EventSource(await streamUrl(`/api/calls/${callId}/events`));
+      source.onmessage = (message) => {
+        try {
+          handleCallEvent(callId, JSON.parse(message.data) as CallEvent);
+        } catch {
+          // ignore malformed events
+        }
+      };
+      callStreamRef.current = source;
+    },
+    [handleCallEvent]
+  );
+
+  const newRealSession = (params: {
+    contactName: string;
+    contactNumber: string;
+    mode: CallMode;
+    language?: DelegateLanguage;
+    taskPrompt?: string;
+  }): ActiveCallSession => ({
+    id: `active-${Date.now()}`,
+    contactName: params.contactName || prettyNumber(params.contactNumber) || pick(langRef.current, 'Unknown caller', 'نامعلوم کالر'),
+    contactNumber: params.contactNumber,
+    mode: params.mode,
+    language: params.language ?? 'Urdu + Eng',
+    taskPrompt: params.taskPrompt || '',
+    elapsedSeconds: 0,
+    isPaused: false,
+    isTakenOver: false,
+    lastHeardQuote: pick(langRef.current, 'Calling… waiting for them to answer.', 'کال کی جا رہی ہے… ان کے جواب کا انتظار ہے۔'),
+    transcript: [],
+    activeCard: null,
+    status: 'dialing',
+  });
+
+  const startRealCall = useCallback(
+    async (params: { contactName: string; contactNumber: string; mode: CallMode; language?: DelegateLanguage; taskPrompt?: string }) => {
+      const session = newRealSession(params);
+      session.transcript = [
+        { id: `sys-${Date.now()}`, speaker: 'decision', speakerLabel: pick(langRef.current, `Calling ${session.contactName}…`, `${session.contactName} کو کال کی جا رہی ہے…`), timestamp: '00:00', textEn: pick(langRef.current, 'Calling', 'کال کی جا رہی ہے') },
+      ];
+      setActiveCall(session);
+      navigate('active-call');
+      setAiLoading(true);
+      setAiError(null);
+      try {
+        const selected = delegateDraft.selectedMemoryIds;
+        const res = await api<{ id: string }>('/api/calls/start', {
+          body: {
+            to: params.contactNumber,
+            contact_name: params.contactName,
+            mode: params.mode,
+            language: params.language,
+            task: params.taskPrompt,
+            // Personal context the user picked for this call (the name chip decides whether the agent says their name).
+            context: memoryChips.filter((m) => selected.includes(m.id) && m.id !== 'mem-name').map((m) => m.value),
+            share_name: selected.includes('mem-name'),
+            preferences: preferences.map((p) => p.text),
+            approval_above: delegateDraft.requireApprovalAbove2000 ? 2000 : null,
+            ask_before_address: askBeforeAddress,
+            voice: settings.voicePersona,
+            pace: settings.speakingPace,
+          },
+        });
+        setActiveCall((prev) => (prev && prev.id === session.id ? { ...prev, backendId: res.id } : prev));
+        await openCallStream(res.id);
+      } catch (err) {
+        setAiError(err instanceof Error ? err.message : 'Could not place the call.');
+        setActiveCall((prev) =>
+          prev && prev.id === session.id
+            ? {
+                ...prev,
+                status: 'failed',
+                transcript: [
+                  ...prev.transcript,
+                  { id: `sys-failed-${Date.now()}`, speaker: 'decision', speakerLabel: pick(langRef.current, 'The call could not be placed', 'کال نہیں مل سکی'), timestamp: '00:00', textEn: pick(langRef.current, 'Failed', 'ناکام') },
+                ],
+              }
+            : prev
+        );
+      } finally {
+        setAiLoading(false);
+      }
+    },
+    [askBeforeAddress, delegateDraft.requireApprovalAbove2000, delegateDraft.selectedMemoryIds, memoryChips, navigate, openCallStream, preferences, settings.speakingPace, settings.voicePersona]
+  );
+
+  /** A real incoming call is already being answered by the agent; show it, optionally taking over. */
+  const attachIncomingCall = useCallback(
+    (callId: string, params: { contactName: string; contactNumber: string; mode: CallMode; taskPrompt?: string }) => {
+      const session: ActiveCallSession = {
+        ...newRealSession(params),
+        backendId: callId,
+        status: 'ringing',
+        isTakenOver: params.mode === 'assisted',
+        lastHeardQuote: pick(langRef.current, 'Call connected. Listening for live speech...', 'کال منسلک ہو گئی۔ براہِ راست گفتگو سنی جا رہی ہے...'),
+      };
+      setActiveCall(session);
+      navigate('active-call');
+      void openCallStream(callId);
+      if (params.mode === 'assisted') {
+        api(`/api/calls/${callId}/takeover`, { body: { on: true } }).catch((err) =>
+          setAiError(err instanceof Error ? err.message : 'Could not take over the call.')
+        );
+      }
+    },
+    [navigate, openCallStream]
+  );
+
+  const declineIncomingCall = useCallback(() => {
+    const pending = pendingIncomingRef.current;
+    pendingIncomingRef.current = null;
+    if (pending) {
+      api(`/api/calls/${pending.callId}/hangup`, { method: 'POST' }).catch(() => undefined);
+    }
+    setIncomingCall((prev) => ({ ...prev, active: false }));
+  }, []);
+
+  // This account's app-wide events: real incoming calls to the Twilio number ring here.
+  useEffect(() => {
+    if (!serverReady) return;
+    let source: EventSource | null = null;
+    let stopped = false;
+    (async () => {
+      source = new EventSource(await streamUrl('/api/events'));
+      if (stopped) {
+        source.close();
+        return;
+      }
+      source.onmessage = (message) => {
+        let ev: CallEvent;
+        try {
+          ev = JSON.parse(message.data) as CallEvent;
+        } catch {
+          return;
+        }
+        const callId = String(ev.call_id ?? '');
+        if (ev.type === 'call_started' && ev.mode === 'incoming') {
+          if (activeCallRef.current?.backendId === callId || finishedCallsRef.current.has(callId)) return;
+          const from = String(ev.from ?? '');
+          const known = contactsRef.current.find((c) => numberKey(c.phone) && numberKey(c.phone) === numberKey(from));
+          const name = known?.name || String(ev.contact_name || '') || prettyNumber(from) || 'Unknown caller';
+          pendingIncomingRef.current = { callId, number: prettyNumber(from) || from };
+          setIncomingCall({
+            active: true,
+            contactName: name,
+            contactNumber: prettyNumber(from) || from || 'Unknown number',
+            initials: known?.initials || initialsOf(name),
+            city: known?.city || (numberKey(from).startsWith('92') ? 'Pakistan' : 'Unknown location'),
+            languages: known?.languages || 'Urdu & English',
+            role: 'Suno AI is answering for you',
+          });
+          alertUser();
+          if (!activeCallRef.current?.backendId) setScreen('incoming');
+        }
+        if (ev.type === 'call_status' && TERMINAL_STATUSES.has(String(ev.status))) {
+          if (pendingIncomingRef.current?.callId === callId) {
+            // The caller hung up before the user opened the call; it's in history now.
+            pendingIncomingRef.current = null;
+            setIncomingCall((prev) => ({ ...prev, active: false }));
+            if (screenRef.current === 'incoming') setScreen('home');
+          }
+          window.setTimeout(() => void refreshRecords(), 4000);
+        }
+      };
+    })().catch(() => undefined);
+    return () => {
+      stopped = true;
+      source?.close();
+    };
+  }, [alertUser, refreshRecords, serverReady]);
+
+  // --- Practice calls (Gemini plays the other person; nothing is dialled) -----------------
+
   const callTurnApi = useCallback(
     async (session: ActiveCallSession, userAction: string) => {
       setAiLoading(true);
@@ -440,10 +980,23 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
           .filter((m) => delegateDraft.selectedMemoryIds.includes(m.id))
           .map((m) => m.value);
 
-        const res = await fetch('/api/call/turn', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        const data = await api<{
+          speakerLabel?: string;
+          callerMessageEn?: string;
+          callerMessageUr?: string;
+          aiSpokenReply?: string;
+          needsInteraction?: boolean;
+          interactionCard?: {
+            variant?: DynamicInteractionCard['variant'];
+            badgeText?: string;
+            title?: string;
+            description?: string;
+            isUrduRtl?: boolean;
+            options?: { label: string; meta?: string; summary: string }[];
+            approvalDetails?: { subject: string; dateTime: string; location: string; amountLabel: string; amountValue: string };
+          };
+        }>('/api/call/turn', {
+          body: {
             contactName: session.contactName,
             contactNumber: session.contactNumber,
             mode: session.mode,
@@ -461,13 +1014,8 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
               text: item.textEn,
             })),
             userAction,
-          }),
+          },
         });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error || 'Unable to reach Suno AI call service.');
-        }
 
         setActiveCall((prev) => {
           if (!prev || prev.id !== session.id) return prev;
@@ -582,6 +1130,14 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // Answering a real incoming call from the incoming-call screen.
+      const pending = pendingIncomingRef.current;
+      if (pending && numberKey(pending.number) === numberKey(params.contactNumber)) {
+        pendingIncomingRef.current = null;
+        attachIncomingCall(pending.callId, params);
+        return;
+      }
+
       // If starting default Aga Khan Hospital AI delegated call matching Stitch design
       if (
         params.mode === 'ai' &&
@@ -591,6 +1147,12 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         const seeded = createInitialAgaKhanCall(lang);
         setActiveCall(seeded);
         navigate('active-call');
+        return;
+      }
+
+      // A number the user typed: a real phone call through Twilio and the voice agent.
+      if (!isPracticeNumber(params.contactNumber)) {
+        void startRealCall(params);
         return;
       }
 
@@ -636,7 +1198,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
           : `Call just connected in Assisted mode with ${params.contactName}. Generate their opening greeting in English and Urdu.`
       );
     },
-    [callTurnApi, lang, loadScenarioPreset, navigate, userName]
+    [attachIncomingCall, callTurnApi, lang, loadScenarioPreset, navigate, startRealCall, userName]
   );
 
   const sendTypedReply = useCallback(
@@ -645,7 +1207,20 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       const session = activeCallRef.current;
       if (!text || !session) return;
 
-      speakTextAloud(text, /[\u0600-\u06FF]/.test(text));
+      if (session.backendId) {
+        // Real call: the voice agent says it on the line; it comes back in the transcript stream.
+        setAiLoading(true);
+        try {
+          await api(`/api/calls/${session.backendId}/reply`, { body: { text } });
+        } catch (err) {
+          setAiError(err instanceof Error ? err.message : 'Could not send your reply.');
+        } finally {
+          setAiLoading(false);
+        }
+        return;
+      }
+
+      speakTextAloud(text, /[؀-ۿ]/.test(text));
       const timeStr = formatSeconds(session.elapsedSeconds);
 
       const userEntry = {
@@ -671,20 +1246,21 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     async (actionNote?: string) => {
       const session = activeCallRef.current;
       if (!session) return;
+      if (session.backendId) {
+        // Real call: everything already arrives live; reconnect the stream in case it dropped.
+        await openCallStream(session.backendId);
+        return;
+      }
       await callTurnApi(session, actionNote || 'Continue the conversation naturally.');
     },
-    [callTurnApi]
+    [callTurnApi, openCallStream]
   );
 
   const resolveInteractionCard = useCallback(
-    async (summary: string, spokenInstruction?: string) => {
+    async (summary: string, spokenInstruction?: string, answer?: CardAnswer) => {
       const session = activeCallRef.current;
       if (!session) return;
       const timeStr = formatSeconds(session.elapsedSeconds);
-
-      if (spokenInstruction) {
-        speakTextAloud(spokenInstruction, /[\u0600-\u06FF]/.test(spokenInstruction));
-      }
 
       const decisionEntry = {
         id: `dec-${Date.now()}`,
@@ -693,6 +1269,29 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         timestamp: timeStr,
         textEn: summary,
       };
+
+      const questionId = session.activeCard?.questionId;
+      if (session.backendId && questionId) {
+        // Real call: the answer goes to the agent that asked (through its ask_user tool).
+        setActiveCall((prev) =>
+          prev ? { ...prev, isPaused: false, activeCard: null, transcript: [...prev.transcript, decisionEntry] } : prev
+        );
+        setAiLoading(true);
+        try {
+          await api(`/api/calls/${session.backendId}/answer`, {
+            body: { question_id: questionId, ...(answer ?? { answer: spokenInstruction || summary }) },
+          });
+        } catch (err) {
+          setAiError(err instanceof Error ? err.message : 'Could not send your answer.');
+        } finally {
+          setAiLoading(false);
+        }
+        return;
+      }
+
+      if (spokenInstruction) {
+        speakTextAloud(spokenInstruction, /[؀-ۿ]/.test(spokenInstruction));
+      }
 
       const updatedSession: ActiveCallSession = {
         ...session,
@@ -713,6 +1312,13 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleTakeover = useCallback(() => {
+    const current = activeCallRef.current;
+    if (current?.backendId) {
+      // Real call: the agent switches to assisted relay (only says what you type), or takes the lead again.
+      api(`/api/calls/${current.backendId}/takeover`, { body: { on: !current.isTakenOver } }).catch((err) =>
+        setAiError(err instanceof Error ? err.message : 'Could not switch modes.')
+      );
+    }
     setActiveCall((prev) => {
       if (!prev) return prev;
       const nextTakenOver = !prev.isTakenOver;
@@ -720,7 +1326,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       return {
         ...prev,
         isTakenOver: nextTakenOver,
-        mode: nextTakenOver ? 'assisted' : prev.mode,
+        mode: nextTakenOver ? 'assisted' : prev.backendId ? 'ai' : prev.mode,
         isPaused: false,
         transcript: [
           ...prev.transcript,
@@ -755,6 +1361,24 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    if (session.backendId) {
+      // Real call: hang up, then show the outcome once the verifier has re-read the transcript.
+      const callId = session.backendId;
+      setAiLoading(true);
+      setAiError(null);
+      if (!TERMINAL_STATUSES.has(session.status ?? '')) {
+        await api(`/api/calls/${callId}/hangup`, { method: 'POST' }).catch(() => undefined);
+      }
+      scheduleFinish(callId, 12000);
+      return;
+    }
+    if (session.status === 'failed') {
+      // A real call that never got placed.
+      setActiveCall(null);
+      navigate('home');
+      return;
+    }
+
     const durationStr = formatSeconds(session.elapsedSeconds);
     const addedMinutes = Math.max(1, Math.round(session.elapsedSeconds / 60));
 
@@ -770,10 +1394,8 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     } | null = null;
 
     try {
-      const res = await fetch('/api/call/outcome', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      outcomeData = await api('/api/call/outcome', {
+        body: {
           contactName: session.contactName,
           duration: durationStr,
           mode: session.mode,
@@ -781,13 +1403,8 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
             speaker: tItem.speakerLabel,
             text: tItem.textEn,
           })),
-        }),
+        },
       });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.error || 'Could not generate AI call outcome.');
-      }
-      outcomeData = json;
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Unable to summarize outcome via AI.');
     } finally {
@@ -845,7 +1462,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     }));
     setActiveCall(null);
     setScreen('call-outcome');
-  }, [lang, navigate]);
+  }, [lang, navigate, scheduleFinish]);
 
   const openCallOutcome = useCallback((callId: string) => {
     setSelectedOutcomeId(callId);
@@ -886,6 +1503,12 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resetAllData = useCallback(() => {
+    // Deletes this account's calls, transcripts and profile on the server too.
+    api('/api/data', { method: 'DELETE' }).catch((err) =>
+      setAiError(err instanceof Error ? err.message : 'Could not delete your data on the server.')
+    );
+    callStreamRef.current?.close();
+    callStreamRef.current = null;
     localStorage.removeItem(STORAGE_KEY);
     setIsAuthenticated(false);
     setUserName('Bilal Ahmed');
@@ -893,6 +1516,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     setUserCity('Karachi (Clifton Block 4)');
     setLangState('en');
     setThemeState('light');
+    setContacts(SEED_CONTACTS);
     setCallHistory(SEED_CALL_HISTORY);
     setMemoryChips(SEED_MEMORY_CHIPS);
     setPreferences(SEED_PREFERENCES);
@@ -925,6 +1549,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         contacts,
         incomingCall,
         dismissIncomingCall,
+        declineIncomingCall,
         triggerIncomingCall,
         dialNumber,
         setDialNumber,

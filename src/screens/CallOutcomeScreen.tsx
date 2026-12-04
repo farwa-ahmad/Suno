@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppShell } from '../components/AppShell';
 import { useSuno } from '../context/SunoContext';
+import { download } from '../lib/api';
 
 export function CallOutcomeScreen() {
   const {
@@ -37,6 +38,13 @@ export function CallOutcomeScreen() {
   }
 
   const handleAddToCalendar = () => {
+    if (record.real && record.hasBooking) {
+      // Real booking: the server builds the invite from the verified date and time.
+      download(`/api/calls/${record.id}/calendar.ics`, `suno-booking-${record.id}.ics`)
+        .then(() => markCalendarAdded(record.id))
+        .catch(() => undefined);
+      return;
+    }
     const title = encodeURIComponent(record.outcomeTitle);
     const details = encodeURIComponent(`${record.outcomeSummary}\n\n${record.followUpNote}`);
     const icsContent = [

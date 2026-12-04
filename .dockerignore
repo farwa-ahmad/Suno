@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.git
+node_modules
+dist
+design
+*.log
+**/__pycache__
+**/*.pyc
+backend/tests
+backend/.pytest_cache

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1320">
+  <title>Suno</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="sim-banner" class="sim-banner hidden">Rehearsal mode: calls are scripted and marked "Rehearsal". Nothing is dialled.</div>
+  <header class="topbar">
+    <a class="wordmark" href="#/" aria-label="Suno home">
+      <span class="mark" id="mark" aria-hidden="true"></span>
+      <span><span class="ur" lang="ur">سنو</span> <span class="latin">Suno</span></span>
+    </a>
+    <a class="icon-btn" href="#/settings" id="settings-link" aria-label="Settings"></a>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <div id="sheet-root"></div>
+  <div id="flash" class="flash" aria-hidden="true"></div>
+
+  <section id="takeover" class="takeover hidden" role="alertdialog" aria-labelledby="takeover-title">
+    <div class="avatar-wrap"><span class="ring"></span><span class="ring r2"></span><div class="avatar" id="takeover-avatar"></div></div>
+    <h2 id="takeover-title">Incoming call</h2>
+    <p id="takeover-detail">Your assistant is answering. Follow the call as text.</p>
+    <button class="btn block" id="takeover-open" type="button">Open the call</button>
+  </section>
+
+  <dialog id="passcode-dialog">
+    <form method="dialog" id="passcode-form">
+      <h2>Enter the app passcode</h2>
+      <p class="muted small">This app can make real phone calls, so it's locked.</p>
+      <div class="field">
+        <label for="passcode-input">Passcode</label>
+        <input id="passcode-input" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn primary block" type="submit">Unlock</button>
+    </form>
+  </dialog>
+
+  <script src="common.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

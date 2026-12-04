@@ -37,7 +37,8 @@ export function HumanApprovalScreen() {
         : `Approved ${details.dateTime} · ${details.amountValue}`,
       lang === 'ur'
         ? `جی ہاں تصدیق ہے، براہِ کرم ${details.dateTime} اور ${details.amountValue} کنفرم کر دیں۔`
-        : `Confirmed, please lock in ${details.dateTime} with ${details.amountValue}.`
+        : `Confirmed, please lock in ${details.dateTime} with ${details.amountValue}.`,
+      { answer: activeCall?.activeCard?.primaryAnswer ?? 'Yes' }
     );
     navigate('active-call');
   };
@@ -48,7 +49,8 @@ export function HumanApprovalScreen() {
       (lang === 'ur' ? 'شام 4:45 یا جمعہ کی صبح کا وقت پوچھیں' : 'Ask for 4:45 PM or Friday morning');
     await resolveInteractionCard(
       lang === 'ur' ? `متبادل تجویز: ${alt}` : `Suggested alternative: ${alt}`,
-      alt
+      alt,
+      { answer: alt }
     );
     navigate('active-call');
   };
@@ -58,7 +60,8 @@ export function HumanApprovalScreen() {
       lang === 'ur' ? 'پیشکش مسترد کر دی گئی' : 'Rejected offer',
       lang === 'ur'
         ? 'شکریہ، فی الحال ہم اس وقت کی تصدیق نہیں کر رہے۔'
-        : 'Thank you, we will not confirm this option right now.'
+        : 'Thank you, we will not confirm this option right now.',
+      { answer: activeCall?.activeCard?.tertiaryAnswer ?? 'No' }
     );
     navigate('active-call');
   };
