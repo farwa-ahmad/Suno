@@ -23,5 +23,7 @@ def test_saved_transcript_keeps_each_line_as_spoken():
         {"type": "caption", "role": "agent", "turn_id": "agent-2", "en": "Sure, Thursday works.", "ur": "جی، جمعرات ٹھیک ہے۔", "original": "Sure, Thursday works.", "lang": "en"},
         {"type": "transcript", "role": "caller", "turn_id": "caller-3", "text": "मेरा नाम है", "final": True},
     ]
-    lines = [line["text"] for line in _transcript({}, events, "Clinic")]
-    assert lines == ["آپ کیسے ہیں؟", "Sure, Thursday works.", "میرا نام ہے"]  # no English replacing the Urdu
+    events[1]["roman"] = "Aap kaise hain?"
+    lines = _transcript({}, events, "Clinic")
+    assert [line["text"] for line in lines] == ["آپ کیسے ہیں؟", "Sure, Thursday works.", "میرا نام ہے"]  # no English replacing the Urdu
+    assert lines[0]["textRoman"] == "Aap kaise hain?"  # the Roman Urdu caption, shown by default

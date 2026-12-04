@@ -107,6 +107,8 @@ export interface TranscriptEntry {
   textUr?: string;
   /** The language the line was spoken in (real calls); the caption leads in that language. */
   spokenLang?: 'ur' | 'en';
+  /** The line as spoken, in Roman letters (Urdu in Roman Urdu). */
+  textRoman?: string;
 }
 
 export interface ActiveCallSession {
@@ -152,6 +154,7 @@ export interface CallRecord {
     speakerLabel: string;
     tone: 'primary' | 'surface' | 'secondary';
     text: string;
+    textRoman?: string;
   }>;
   calendarAdded?: boolean;
   /** A real call from the backend (not seeded demo history). */
@@ -180,4 +183,6 @@ export interface SunoSettings {
   monthlyMinutesUsed: number;
   monthlyMinutesLimit: number;
   speakAloudWithBrowserTts: boolean;
+  /** Live captions: Roman Urdu (default), or Urdu script with English. */
+  captionScript?: 'roman' | 'both';
 }

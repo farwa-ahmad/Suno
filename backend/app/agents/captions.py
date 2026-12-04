@@ -12,7 +12,7 @@ import logging
 
 from ..config import get_settings
 from ..events import CallSession, emit
-from ..script import to_urdu_script
+from ..script import has_hindi_script, to_urdu_script
 from .genai_client import generate_json
 
 log = logging.getLogger("suno.captions")
@@ -23,6 +23,8 @@ SYSTEM = (
     "- lang: the language the line was spoken in: \"ur\" for Urdu (or mostly Urdu), \"en\" for English.\n"
     "- original: the line exactly as it was spoken, in that language. Do not translate it. Urdu is always "
     "written in Urdu script with Urdu spelling and Urdu words, never in Hindi script; English stays English.\n"
+    "- roman: the line as spoken, in Roman letters: Urdu in Roman Urdu the way Pakistanis text it "
+    "(for example \"Aap kal teen baje aa sakte hain?\"), English unchanged. Do not translate it.\n"
     "- en: a natural English translation.\n"
     "- ur: the line in Urdu script.\n"
     "Keep names, numbers, dates, times and prices exactly. Add nothing else."
@@ -32,10 +34,11 @@ SCHEMA = {
     "properties": {
         "lang": {"type": "string", "enum": ["ur", "en"]},
         "original": {"type": "string"},
+        "roman": {"type": "string"},
         "en": {"type": "string"},
         "ur": {"type": "string"},
     },
-    "required": ["lang", "original", "en", "ur"],
+    "required": ["lang", "original", "roman", "en", "ur"],
 }
 
 
@@ -57,5 +60,8 @@ async def _caption(session: CallSession, role: str, turn_id: str, text: str) -> 
     en, ur = str(result.get("en") or "").strip(), to_urdu_script(str(result.get("ur") or "").strip())
     lang = "en" if result.get("lang") == "en" else "ur"
     original = to_urdu_script(str(result.get("original") or "").strip()) or (en if lang == "en" else ur)
+    roman = str(result.get("roman") or "").strip()
+    if roman and (has_hindi_script(roman) or any("\u0600" <= c <= "\u06ff" for c in roman)):
+        roman = ""  # not Roman letters; the app falls back to the Urdu-script line
     if en or ur or original:
-        await emit(session, "caption", role=role, turn_id=turn_id, en=en, ur=ur, original=original, lang=lang)
+        await emit(session, "caption", role=role, turn_id=turn_id, en=en, ur=ur, original=original, roman=roman, lang=lang)

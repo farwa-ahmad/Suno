@@ -139,7 +139,7 @@ def _transcript(call: dict, events: list[dict] | None, name: str) -> list[dict]:
             caption = captions.get(event.get("turn_id")) or {}
             # Each line as it was spoken (Urdu in Urdu script), not translated into English.
             text = caption.get("original") or to_urdu_script(event.get("text", ""))
-            lines.append({"speakerLabel": label, "tone": tone, "text": text})
+            lines.append({"speakerLabel": label, "tone": tone, "text": text, "textRoman": caption.get("roman") or ""})
         if lines:
             return lines
     return [

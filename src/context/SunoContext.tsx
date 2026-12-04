@@ -256,14 +256,16 @@ function applyCallEvent(prev: ActiveCallSession, ev: CallEvent, lang: LanguageCo
       const id = `t-${ev.turn_id}`;
       const en = String(ev.en ?? '');
       const ur = String(ev.ur ?? '');
+      const roman = String(ev.roman ?? '');
       const spoken: 'ur' | 'en' | undefined = ev.lang === 'en' ? 'en' : ev.lang === 'ur' ? 'ur' : undefined;
       // The line as it was spoken (Urdu in Urdu script); the other language is only the helper line.
       const original = String(ev.original ?? '') || (spoken === 'en' ? en : spoken === 'ur' ? ur : '');
       return {
         ...prev,
         lastHeardQuote: ev.role === 'caller' && (original || en) ? `"${original || en}"` : prev.lastHeardQuote,
-        transcript: prev.transcript.map((e) => {
-          if (e.id !== id) return e;
+        transcript: prev.transcript.map((entry) => {
+          if (entry.id !== id) return entry;
+          const e = roman ? { ...entry, textRoman: roman } : entry;
           if (!spoken) return { ...e, textEn: en ? (e.speaker === 'ai' ? `"${en}"` : en) : e.textEn, textUr: ur || e.textUr };
           if (e.speaker === 'ai') return { ...e, spokenLang: spoken, textEn: original ? `"${original}"` : e.textEn, textUr: ur || e.textUr };
           return spoken === 'ur'

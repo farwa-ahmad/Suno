@@ -18,6 +18,7 @@ export function ActiveCallScreen() {
     toggleTakeover,
     endActiveCall,
     loadScenarioPreset,
+    settings,
   } = useSuno();
 
   const [replyInput, setReplyInput] = useState('');
@@ -196,6 +197,8 @@ export function ActiveCallScreen() {
             )}
 
             {activeCall.transcript.map((entry) => {
+              // Captions in Roman Urdu by default; "Urdu + English" shows Urdu script with English.
+              const romanText = (settings.captionScript ?? 'roman') === 'roman' ? entry.textRoman : undefined;
               if (entry.speaker === 'decision') {
                 return (
                   <div
@@ -227,7 +230,7 @@ export function ActiveCallScreen() {
                       {entry.speakerLabel}
                     </span>
                     <div className="rounded-lg rounded-tr-sm bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-secondary/20 dark:border-dark-secondary/20 p-gutter-md">
-                      <p className="font-body text-body-md text-pretty">{entry.textEn}</p>
+                      <p className="font-body text-body-md text-pretty">{romanText ? (entry.speaker === 'ai' ? `"${romanText}"` : romanText) : entry.textEn}</p>
                     </div>
                   </div>
                 );
@@ -235,7 +238,7 @@ export function ActiveCallScreen() {
 
               // Caller turn with bilingual caption (Urdu primary when lang === 'ur')
               // A line leads in the language it was spoken in; otherwise Urdu leads when the app is in Urdu.
-              if ((entry.spokenLang === 'ur' || (lang === 'ur' && entry.spokenLang !== 'en')) && entry.textUr) {
+              if (!romanText && (entry.spokenLang === 'ur' || (lang === 'ur' && entry.spokenLang !== 'en')) && entry.textUr) {
                 return (
                   <div key={entry.id} className="flex flex-col gap-gutter-xs max-w-[88%]">
                     <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -268,9 +271,9 @@ export function ActiveCallScreen() {
                   </span>
                   <div className="rounded-lg rounded-tl-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
                     <p className="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
-                      {entry.textEn}
+                      {romanText ?? entry.textEn}
                     </p>
-                    {entry.textUr && (
+                    {!romanText && entry.textUr && (
                       <p
                         className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-right font-urdu"
                         dir="rtl"

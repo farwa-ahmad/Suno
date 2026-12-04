@@ -151,6 +151,19 @@ export function SettingsScreen() {
                   ))}
                 </select>
               </label>
+              <label className="flex justify-between items-center gap-3 min-h-[44px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  {lang === 'ur' ? 'کیپشن کی تحریر' : 'Caption script'}
+                </span>
+                <select
+                  value={settings.captionScript ?? 'roman'}
+                  onChange={(e) => updateSettings({ captionScript: e.target.value as 'roman' | 'both' })}
+                  className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
+                >
+                  <option value="roman">{lang === 'ur' ? 'رومن اردو' : 'Roman Urdu'}</option>
+                  <option value="both">{lang === 'ur' ? 'اردو اور انگریزی' : 'Urdu + English'}</option>
+                </select>
+              </label>
               <label className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm cursor-pointer">
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                   {t.settingsSpeakTypedReplies}

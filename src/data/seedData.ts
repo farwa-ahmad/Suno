@@ -238,6 +238,7 @@ export const SEED_SETTINGS: SunoSettings = {
   monthlyMinutesUsed: 42,
   monthlyMinutesLimit: 150,
   speakAloudWithBrowserTts: true,
+  captionScript: 'roman',
 };
 
 export function getPresetCards(lang: LanguageCode = 'en'): Record<string, DynamicInteractionCard> {
