@@ -31,6 +31,13 @@ def _client() -> Client:
     return Client(settings.twilio_account_sid, settings.twilio_auth_token)
 
 
+def reject_twiml() -> str:
+    """Doesn't answer: the caller hears busy, and nothing is charged."""
+    response = VoiceResponse()
+    response.reject(reason="busy")
+    return str(response)
+
+
 def stream_twiml(base_url: str, session: CallSession) -> str:
     """<Connect><Stream>: Twilio opens a WebSocket to /twilio/media and streams both directions.
 

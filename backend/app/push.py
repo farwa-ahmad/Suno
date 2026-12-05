@@ -115,10 +115,10 @@ def incoming_call(uid: str, call_id: str, request: dict) -> None:
     who = str(request.get("contact_name") or request.get("from") or "").strip()
     notify_soon(
         uid, "incoming", call_id,
-        en=("Incoming call", f"{who or 'Someone'} is calling. Suno is answering for you. Tap to follow the call."),
-        # Gender-neutral Urdu: "X's call is coming, it is being answered through Suno", whoever calls or answers.
-        ur=("کال آ رہی ہے", f"{who + ' کی' if who else 'ایک'} کال آ رہی ہے۔ سُنو کے ذریعے جواب دیا جا رہا ہے۔ کال دیکھنے کے لیے دبائیں۔"),
-        ttl=45,
+        en=("Incoming call", f"{who or 'Someone'} is calling. Tap to answer with Suno."),
+        # Gender-neutral Urdu: "X's call is coming; tap to answer with Suno", whoever calls or answers.
+        ur=("کال آ رہی ہے", f"{who + ' کی' if who else 'ایک'} کال آ رہی ہے۔ سُنو کے ساتھ جواب دینے کے لیے دبائیں۔"),
+        ttl=30,
     )
 
 

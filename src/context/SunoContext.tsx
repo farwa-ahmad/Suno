@@ -940,6 +940,10 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       setActiveCall(session);
       navigate('active-call');
       void openCallStream(callId);
+      // Ends the ring: Suno answers with the user leading ("assisted") or the AI leading ("ai").
+      api(`/api/calls/${callId}/pickup`, { body: { mode: params.mode === 'assisted' ? 'assisted' : 'ai' } }).catch(
+        () => undefined
+      );
       if (params.mode === 'assisted') {
         api(`/api/calls/${callId}/takeover`, { body: { on: true } }).catch((err) =>
           setAiError(err instanceof Error ? err.message : 'Could not take over the call.')
@@ -970,7 +974,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
       initials: known?.initials || initialsOf(name),
       city: known?.city || (numberKey(from).startsWith('92') ? 'Pakistan' : 'Unknown location'),
       languages: known?.languages || 'Urdu & English',
-      role: 'Suno AI is answering for you',
+      role: 'Ringing · choose how to answer',
     });
     if (ring) startRinging({ flash: settingsRef.current.cameraFlashAlert });
     if (!activeCallRef.current?.backendId) setScreen('incoming');
@@ -1006,6 +1010,9 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         if (ev.type === 'call_started' && ev.mode === 'incoming') {
           if (activeCallRef.current?.backendId === callId || finishedCallsRef.current.has(callId)) return;
           presentIncomingCall(callId, String(ev.from ?? ''), String(ev.contact_name || ''), true);
+        }
+        if (ev.type === 'call_status' && ev.status === 'connected' && pendingIncomingRef.current?.callId === callId) {
+          stopRinging(); // the ring ended without a choice: Suno took a message, or the AI answered
         }
         if (ev.type === 'call_status' && TERMINAL_STATUSES.has(String(ev.status))) {
           if (pendingIncomingRef.current?.callId === callId) {

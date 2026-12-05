@@ -40,6 +40,7 @@ class CallSession:
     created_at: str = field(default_factory=now_iso)
     started_monotonic: float = field(default_factory=time.monotonic)
     twilio_call_sid: str | None = None
+    pickup: asyncio.Future | None = None  # a ringing incoming call: resolved with the user's choice
     stream_sid: str | None = None
     live: Any = None  # Gemini Live session while the call is connected
     events: list[dict] = field(default_factory=list)

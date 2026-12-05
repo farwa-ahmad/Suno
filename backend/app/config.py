@@ -81,6 +81,8 @@ class Settings:
     line_owner_uid: str  # optional fallback: which account forwarded calls go to (uid)
     line_owner_phone: str  # optional fallback: forwarded calls go to the account that signed up with this number
     practice_per_minute: int  # practice-call requests per user per minute
+    ring_seconds: float  # incoming calls ring this long for the user to choose (Twilio allows 15 s per webhook)
+    unanswered_calls: str  # if the user doesn't choose: "message" (take a message), "missed" (busy) or "ai"
     vapid_public_key: str  # Web Push: the app's public key, given to browsers when they subscribe
     vapid_private_key: str  # Web Push: signs push messages (secret)
     vapid_subject: str  # Web Push: who runs the app (an https URL or a mailto: address)
@@ -145,6 +147,8 @@ def get_settings() -> Settings:
         line_owner_uid=os.getenv("LINE_OWNER_UID", "").strip(),
         line_owner_phone=os.getenv("LINE_OWNER_PHONE", "").strip(),
         practice_per_minute=_int("PRACTICE_PER_MINUTE", 30),
+        ring_seconds=max(0.0, min(12.0, float(os.getenv("RING_SECONDS", "11") or 11))),
+        unanswered_calls=(os.getenv("UNANSWERED_CALLS", "message").strip().lower() or "message"),
         vapid_public_key=os.getenv("VAPID_PUBLIC_KEY", "").strip(),
         vapid_private_key=os.getenv("VAPID_PRIVATE_KEY", "").strip(),
         vapid_subject=os.getenv("VAPID_SUBJECT", "").strip() or os.getenv("PUBLIC_BASE_URL", "").strip() or "https://suno.app",

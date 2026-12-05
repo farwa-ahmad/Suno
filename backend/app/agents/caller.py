@@ -231,7 +231,7 @@ THIS CALL
 - Someone called {name}'s number and you answered. Their number: {r.get('from') or 'unknown'}.
 - Find out who they are and what they want, and relay it to {name} quickly.
 - {name}'s standing instructions (follow them without asking): {p.get('standing_instructions') or 'none'}.
-- Common callers: delivery riders, couriers, clinics, banks, family. If they want to speak to {ref_en} directly, say they can't come to the phone right now and offer to pass on a message, or ask them to send a WhatsApp text. If they ask why, use the sentence in PRIVACY.
+{_message_only(session, name)}- Common callers: delivery riders, couriers, clinics, banks, family. If they want to speak to {ref_en} directly, say they can't come to the phone right now and offer to pass on a message, or ask them to send a WhatsApp text. If they ask why, use the sentence in PRIVACY.
 """
     elif session.mode == "task":
         mode = f"""
@@ -451,7 +451,21 @@ def build_live_config(session: CallSession, languages: list[str] | None = None, 
     )
 
 
+def _message_only(session: CallSession, name: str) -> str:
+    """The user didn't pick up in time: Suno only takes a message."""
+    if not session.request.get("unanswered"):
+        return ""
+    return (f"- {name} didn't pick up in time, so you are ONLY taking a message. Don't handle their request, decide or agree "
+            f"to anything, and don't use ask_user. After your introduction, say {name} can't come to the phone right now. "
+            f"Ask who is calling, what it is about, and a number to call back if they want. Repeat it once, say you'll pass it "
+            f"on to {name}, thank them, and call finish_call.\n")
+
+
 def kickoff_text(session: CallSession) -> str:
+    if session.taken_over and session.mode != "assist":
+        user = session.profile.get("name", "the user")
+        return (f"[The call is connected. Speak first now: greet them and introduce yourself exactly as instructed. "
+                f"Then {user} leads this call: say only what {user} types.]")
     return "[The call is connected. Speak first now: greet them and introduce yourself exactly as instructed.]"
 
 

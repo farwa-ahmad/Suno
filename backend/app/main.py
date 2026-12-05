@@ -642,6 +642,9 @@ async def takeover(call_id: str, body: TakeoverRequest, uid: str = Depends(curre
 @app.post("/api/calls/{call_id}/hangup")
 async def hangup(call_id: str, uid: str = Depends(current_user)) -> dict:
     session = _live_owned(call_id, uid)
+    if session.pickup is not None and not session.pickup.done():
+        session.pickup.set_result("decline")  # still ringing: the caller hears busy, nothing is answered
+        return {"ok": True}
     session.stop_requested.set()
     await agent_note(session, "App", "User pressed hang up.")
     if session.live is None and not session.simulated:
@@ -776,8 +779,58 @@ async def twilio_incoming(request: Request) -> Response:
     await set_status(session, "ringing")
     await registry.broadcast(_incoming_event(session), uid)
     push.incoming_call(uid, session.id, session.request)  # reaches a locked phone or a closed app
-    twiml = telephony.stream_twiml(public_base_url(request), session)
+    twiml = await _ring_then_answer(session, public_base_url(request))
     return Response(content=twiml, media_type="application/xml")
+
+
+async def _ring_then_answer(session: CallSession, base_url: str) -> str:
+    """The caller hears a normal ring while the user's phone flashes and buzzes, and the user chooses:
+    Suno answers with the user leading ("assisted"), Suno's AI leads ("ai"), or Decline (busy).
+    Twilio allows a call webhook 15 seconds at most, so the ring lasts ring_seconds (11 by default).
+    If the user doesn't choose: UNANSWERED_CALLS decides (take a message, missed call, or the AI)."""
+    settings = get_settings()
+    choice = "ai"  # no ring window (tests, or RING_SECONDS=0): the AI answers at once
+    if settings.ring_seconds > 0:
+        session.pickup = asyncio.get_running_loop().create_future()
+        try:
+            choice = await asyncio.wait_for(asyncio.shield(session.pickup), settings.ring_seconds)
+        except asyncio.TimeoutError:
+            choice = {"missed": "missed", "ai": "ai"}.get(settings.unanswered_calls, "message")
+        finally:
+            session.pickup = None
+    who = str(session.request.get("contact_name") or session.request.get("from") or "the caller")
+    if choice in ("decline", "missed"):
+        session.outcome = {
+            "outcome": "declined" if choice == "decline" else "missed",
+            "summary_en": "You declined the call." if choice == "decline" else f"Missed call from {who}.",
+            "summary_ur": "آپ نے کال رد کر دی۔" if choice == "decline" else f"{who} کی کال کا جواب نہیں دیا گیا۔",
+            "booking": None,
+        }
+        await emit(session, "outcome", **session.outcome)
+        await set_status(session, "canceled" if choice == "decline" else "no-answer")
+        _spawn(finalize_call(session))
+        return telephony.reject_twiml()
+    if choice == "assisted":
+        session.taken_over = True  # the user leads from the first word; Suno only says what they type
+        await emit(session, "takeover", on=True)
+    elif choice == "message":
+        session.request["unanswered"] = True
+        await agent_note(session, "Caller", "Nobody picked up in time: Suno is taking a message.")
+    return telephony.stream_twiml(base_url, session)
+
+
+class PickupRequest(BaseModel):
+    mode: str = Field(pattern="^(ai|assisted)$")
+
+
+@app.post("/api/calls/{call_id}/pickup")
+async def pickup(call_id: str, body: PickupRequest, uid: str = Depends(current_user)) -> dict:
+    """The user answered a ringing call: "assisted" (they lead, Suno speaks their words) or "ai" (Suno leads)."""
+    session = _live_owned(call_id, uid)
+    if session.pickup is not None and not session.pickup.done():
+        session.pickup.set_result(body.mode)
+        return {"ok": True, "answered": True}
+    return {"ok": True, "answered": False}  # the ring had already ended
 
 
 @app.post("/twilio/status")

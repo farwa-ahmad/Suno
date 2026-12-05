@@ -8,6 +8,7 @@ import pytest
 os.environ.update(
     {
         "APP_PASSCODE": "test-pass",
+        "RING_SECONDS": "0",  # incoming calls answer at once in tests (ring-first has its own tests)
         "USE_FIRESTORE": "false",
         "GOOGLE_CLOUD_PROJECT": "",
         "SIM_SPEED": "0.01",
