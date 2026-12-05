@@ -977,8 +977,10 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Ringing (vibration, flashlight, screen pulses) stops once the user leaves the incoming screen or the call ends.
+  // The demo call (no real call behind it) rings too while its screen is open, so the alerts can be tried without a call.
   useEffect(() => {
     if (!incomingCall.active || screen !== 'incoming') stopRinging();
+    else if (!pendingIncomingRef.current) startRinging({ flash: settingsRef.current.cameraFlashAlert });
   }, [incomingCall.active, screen]);
   useEffect(() => () => stopRinging(), []);
 
@@ -1165,8 +1167,9 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         setActiveCall(createScenarioCall(presetKey, lang));
       }
       setScreen('active-call');
+      alertUser(); // each scenario opens on a card the user must answer: buzz and pulse like a real call
     },
-    [lang]
+    [alertUser, lang]
   );
 
   const startLiveCall = useCallback(

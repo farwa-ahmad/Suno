@@ -23,13 +23,14 @@ function vibrate(pattern: number | number[]): void {
   }
 }
 
-/** Bright pulses over the whole screen; they never block taps. */
+/** Bright amber pulses over the whole screen, visible in light and dark mode (not red: red flashes
+ *  carry more seizure risk). They never block taps. */
 export function pulseScreen(times = 1): void {
   if (typeof document === 'undefined' || !document.body) return;
   const overlay = document.createElement('div');
   overlay.setAttribute('aria-hidden', 'true');
   overlay.style.cssText =
-    'position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:#fff;opacity:0;transition:opacity 120ms ease-out';
+    'position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:#FFB300;opacity:0;transition:opacity 120ms ease-out';
   document.body.appendChild(overlay);
   let step = 0;
   const tick = () => {
@@ -37,7 +38,7 @@ export function pulseScreen(times = 1): void {
       overlay.remove();
       return;
     }
-    overlay.style.opacity = step % 2 === 0 ? '0.75' : '0';
+    overlay.style.opacity = step % 2 === 0 ? '0.7' : '0';
     step += 1;
     window.setTimeout(tick, FLASH_HALF_PERIOD_MS);
   };
