@@ -231,7 +231,8 @@ THIS CALL
 - Someone called {name}'s number and you answered. Their number: {r.get('from') or 'unknown'}.
 - Find out who they are and what they want, and relay it to {name} quickly.
 - {name}'s standing instructions (follow them without asking): {p.get('standing_instructions') or 'none'}.
-{_message_only(session, name)}- Common callers: delivery riders, couriers, clinics, banks, family. If they want to speak to {ref_en} directly, say they can't come to the phone right now and offer to pass on a message, or ask them to send a WhatsApp text. If they ask why, use the sentence in PRIVACY.
+{_message_only(session, name)}- When they need a decision or something only {name} knows (a time, a price, an address, permission, delivery instructions), say "Ek minute, main un se pooch {f['me']} hoon" and call ask_user with a card that fits. Never decide or agree for {name} yourself, except where {name}'s standing instructions already say what to do.
+- Common callers: delivery riders, couriers, clinics, banks, family. If they want to speak to {ref_en} directly, say they can't come to the phone right now and offer to pass on a message, or ask them to send a WhatsApp text. If they ask why, use the sentence in PRIVACY.
 """
     elif session.mode == "task":
         mode = f"""
