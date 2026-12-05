@@ -1,8 +1,8 @@
 /* Suno service worker: makes the app installable and opens it instantly (and offline) from the home screen.
    Pages: network first, cached copy when offline. Built assets: cache first (their names change on every build).
    Calls, events and the API always go to the network. */
-const CACHE = 'suno-shell-v2';
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'suno-shell-v3';
+const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -70,8 +70,8 @@ self.addEventListener('push', (event) => {
       const incoming = data.type === 'incoming';
       await self.registration.showNotification(data.title || 'Suno', {
         body: data.body || '',
-        icon: '/icons/icon-192.png',
-        badge: '/icons/icon-192.png',
+        icon: '/icons/icon-192.png?v=2',
+        badge: '/icons/badge-96.png',
         tag: data.tag || 'suno',
         renotify: data.type !== 'finished',
         requireInteraction: incoming,
