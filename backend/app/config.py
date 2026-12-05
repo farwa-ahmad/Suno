@@ -147,7 +147,7 @@ def get_settings() -> Settings:
         line_owner_uid=os.getenv("LINE_OWNER_UID", "").strip(),
         line_owner_phone=os.getenv("LINE_OWNER_PHONE", "").strip(),
         practice_per_minute=_int("PRACTICE_PER_MINUTE", 30),
-        ring_seconds=max(0.0, min(12.0, float(os.getenv("RING_SECONDS", "11") or 11))),
+        ring_seconds=max(0.0, min(13.0, float(os.getenv("RING_SECONDS", "13") or 13))),  # 2 s spare under Twilio's 15 s
         unanswered_calls=(os.getenv("UNANSWERED_CALLS", "message").strip().lower() or "message"),
         vapid_public_key=os.getenv("VAPID_PUBLIC_KEY", "").strip(),
         vapid_private_key=os.getenv("VAPID_PRIVATE_KEY", "").strip(),
