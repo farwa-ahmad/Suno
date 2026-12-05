@@ -3,7 +3,7 @@ import { AppShell } from '../components/AppShell';
 import { useSuno } from '../context/SunoContext';
 
 export function SettingsScreen() {
-  const { goBack, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData } = useSuno();
+  const { goBack, navigate, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData } = useSuno();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const personas = [
@@ -218,6 +218,30 @@ export function SettingsScreen() {
                 />
               </label>
             </section>
+
+            {/* Install App */}
+            <button
+              type="button"
+              onClick={() => navigate('install')}
+              className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-start transition-colors"
+            >
+              <div className="flex items-center gap-gutter-md min-w-0">
+                <span className="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">
+                  install_mobile
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                    {t.settingsInstallTitle}
+                  </span>
+                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                    {t.settingsInstallSub}
+                  </span>
+                </div>
+              </div>
+              <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 rtl:rotate-180" aria-hidden="true">
+                chevron_right
+              </span>
+            </button>
 
             {/* Destructive Data Deletion (isolated at bottom) */}
             <section className="rounded-lg bg-light-error-container/40 dark:bg-dark-error-container/40 border border-light-error/30 dark:border-dark-error/30 p-gutter-lg flex flex-col gap-gutter-sm">
