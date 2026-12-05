@@ -18,6 +18,30 @@ const KEYPAD_KEYS = [
   { digit: '#', letters: '' },
 ];
 
+/**
+ * A phone number as typed, pasted or tapped: digits and the spaces between groups (+92 21 111 911 911),
+ * with an optional + at the start. Dashes, dots and brackets in a pasted number become spaces;
+ * letters, * and # are dropped. At most 15 digits (the E.164 limit).
+ */
+function cleanNumber(value: string): string {
+  const plus = value.trimStart().startsWith('+');
+  const body = value
+    .replace(/[-().\/]/g, ' ')
+    .replace(/[^\d ]/g, '')
+    .replace(/ {2,}/g, ' ')
+    .trimStart();
+  let digits = 0;
+  let out = '';
+  for (const ch of body) {
+    if (ch !== ' ') {
+      if (digits === 15) break;
+      digits += 1;
+    }
+    out += ch;
+  }
+  return (plus ? '+' : '') + out;
+}
+
 export function DialerScreen() {
   const {
     dialNumber,
@@ -49,7 +73,7 @@ export function DialerScreen() {
   );
 
   const appendDigit = (d: string) => {
-    setDialNumber(dialNumber + d);
+    setDialNumber(cleanNumber(dialNumber + d));
   };
 
   const backspace = () => {
@@ -152,7 +176,9 @@ export function DialerScreen() {
                 type="tel"
                 dir="ltr"
                 value={dialNumber}
-                onChange={(e) => setDialNumber(e.target.value)}
+                onChange={(e) => setDialNumber(cleanNumber(e.target.value))}
+                inputMode="tel"
+                autoComplete="tel"
                 aria-label="Phone number"
                 className="w-full border-0 bg-transparent p-0 font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums focus:ring-0 focus:outline-none"
               />

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useSuno } from '../context/SunoContext';
 
 export function InstallSunoScreen() {
-  const { goBack, navigate, lang, setLang, t, pwa } = useSuno();
+  const { goBack, navigate, lang, setLang, t, pwa, enableAlerts } = useSuno();
   const [platform, setPlatform] = useState<'android' | 'ios'>(() => (pwa.isIOS ? 'ios' : 'android'));
   const [installFeedback, setInstallFeedback] = useState<'none' | 'installed' | 'manual'>('none');
 
@@ -164,14 +164,14 @@ export function InstallSunoScreen() {
                     <span className="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-mono text-mono-sm flex items-center justify-center shrink-0">
                       2
                     </span>
-                    <div className="flex flex-col">
+                    <button type="button" onClick={() => enableAlerts({})} className="flex flex-col text-start">
                       <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
                         {t.installAndroidStep2Title}
                       </span>
                       <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {t.installAndroidStep2Desc}
                       </span>
-                    </div>
+                    </button>
                   </li>
                 </ol>
               </section>

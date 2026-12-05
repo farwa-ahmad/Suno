@@ -3,7 +3,8 @@ import { AppShell } from '../components/AppShell';
 import { useSuno } from '../context/SunoContext';
 
 export function SettingsScreen() {
-  const { goBack, navigate, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData } = useSuno();
+  const { goBack, navigate, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData, enableAlerts, testAlerts, pwa } = useSuno();
+  const [testResult, setTestResult] = React.useState<'idle' | 'testing' | 'sent' | 'no-push'>('idle');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const personas = [
@@ -170,7 +171,10 @@ export function SettingsScreen() {
                 <input
                   type="checkbox"
                   checked={settings.cameraFlashAlert}
-                  onChange={(e) => updateSettings({ cameraFlashAlert: e.target.checked })}
+                  onChange={(e) => {
+                    updateSettings({ cameraFlashAlert: e.target.checked });
+                    if (e.target.checked) enableAlerts({ flash: true });
+                  }}
                   className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>
@@ -181,10 +185,39 @@ export function SettingsScreen() {
                 <input
                   type="checkbox"
                   checked={settings.strongVibrationPause}
-                  onChange={(e) => updateSettings({ strongVibrationPause: e.target.checked })}
+                  onChange={(e) => {
+                    updateSettings({ strongVibrationPause: e.target.checked });
+                    if (e.target.checked) enableAlerts({});
+                  }}
                   className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>
+              <div className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" aria-live="polite">
+                  {testResult === 'sent'
+                    ? lang === 'ur'
+                      ? 'آزمائشی اطلاع بھیج دی گئی'
+                      : 'Sent: a test notification is on its way'
+                    : testResult === 'no-push'
+                    ? lang === 'ur'
+                      ? 'اس فون پر اطلاعات بند ہیں'
+                      : 'Notifications are off on this device'
+                    : lang === 'ur'
+                    ? 'فلیش، وائبریشن اور اطلاع آزمائیں'
+                    : 'Try the flash, vibration and a notification'}
+                </span>
+                <button
+                  type="button"
+                  disabled={testResult === 'testing'}
+                  onClick={() => {
+                    setTestResult('testing');
+                    void testAlerts().then(setTestResult);
+                  }}
+                  className="min-h-[40px] px-4 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md shrink-0"
+                >
+                  {lang === 'ur' ? 'آزمائیں' : 'Test alerts'}
+                </button>
+              </div>
             </section>
 
             {/* Privacy & Usage Limits */}
@@ -219,29 +252,31 @@ export function SettingsScreen() {
               </label>
             </section>
 
-            {/* Install App */}
-            <button
-              type="button"
-              onClick={() => navigate('install')}
-              className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-start transition-colors"
-            >
-              <div className="flex items-center gap-gutter-md min-w-0">
-                <span className="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">
-                  install_mobile
-                </span>
-                <div className="flex flex-col min-w-0">
-                  <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
-                    {t.settingsInstallTitle}
+            {/* Install App (not shown inside the installed app) */}
+            {!pwa.isInstalled && (
+              <button
+                type="button"
+                onClick={() => navigate('install')}
+                className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-start transition-colors"
+              >
+                <div className="flex items-center gap-gutter-md min-w-0">
+                  <span className="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">
+                    install_mobile
                   </span>
-                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                    {t.settingsInstallSub}
-                  </span>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                      {t.settingsInstallTitle}
+                    </span>
+                    <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                      {t.settingsInstallSub}
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 rtl:rotate-180" aria-hidden="true">
-                chevron_right
-              </span>
-            </button>
+                <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 rtl:rotate-180" aria-hidden="true">
+                  chevron_right
+                </span>
+              </button>
+            )}
 
             {/* Destructive Data Deletion (isolated at bottom) */}
             <section className="rounded-lg bg-light-error-container/40 dark:bg-dark-error-container/40 border border-light-error/30 dark:border-dark-error/30 p-gutter-lg flex flex-col gap-gutter-sm">

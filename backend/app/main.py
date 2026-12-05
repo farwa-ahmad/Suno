@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse,
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import practice, telephony
+from . import practice, push, telephony
 from .agents import intake, policy
 from .auth import CLASSIC_UID, current_user, require_real_call_access
 from .bridge import PhoneTransport, WebTransport, finalize_call, run_agent_call, send_text
@@ -295,7 +295,46 @@ async def config() -> dict:
         "live_model": s.live_model,
         "phone_number": s.twilio_from_number,
         "question_timeout": s.question_timeout_seconds,
+        "push_public_key": s.vapid_public_key if s.push_ready else "",
     }
+
+
+class PushSubscriptionBody(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=2000)
+    keys: dict[str, str] = Field(default_factory=dict)
+    expirationTime: float | None = None
+
+
+class PushEndpointBody(BaseModel):
+    endpoint: str = Field(max_length=2000)
+
+
+@app.post("/api/push/subscribe")
+async def push_subscribe(body: PushSubscriptionBody, request: Request, uid: str = Depends(current_user)) -> dict:
+    """Remembers this phone or browser for push notifications (incoming calls, questions, finished calls)."""
+    keys = {k: body.keys.get(k, "") for k in ("p256dh", "auth")}
+    if not body.endpoint.startswith("https://") or not all(keys.values()):
+        raise HTTPException(status_code=400, detail="That isn't a push subscription.")
+    await push.subscribe(uid, {"endpoint": body.endpoint, "keys": keys}, request.headers.get("user-agent", ""))
+    return {"ok": True}
+
+
+@app.post("/api/push/test")
+async def push_test(uid: str = Depends(current_user)) -> dict:
+    """Settings > Test alerts: a real notification to this account's devices (shown even with the app open)."""
+    sent = await push.notify(
+        uid, "test", "test",
+        en=("Suno test alert", "Notifications work: calls will reach you like this."),
+        ur=("سُنو کا آزمائشی الرٹ", "اطلاعات کام کر رہی ہیں: کالز اسی طرح آپ تک پہنچیں گی۔"),
+        ttl=60,
+    )
+    return {"sent": sent}
+
+
+@app.post("/api/push/unsubscribe")
+async def push_unsubscribe(body: PushEndpointBody, uid: str = Depends(current_user)) -> dict:
+    await push.unsubscribe(uid, body.endpoint)
+    return {"ok": True}
 
 
 @app.get("/api/profile")
@@ -615,6 +654,9 @@ async def takeover(call_id: str, body: TakeoverRequest, uid: str = Depends(curre
 @app.post("/api/calls/{call_id}/hangup")
 async def hangup(call_id: str, uid: str = Depends(current_user)) -> dict:
     session = _live_owned(call_id, uid)
+    if session.pickup is not None and not session.pickup.done():
+        session.pickup.set_result("decline")  # still ringing: the caller hears busy, nothing is answered
+        return {"ok": True}
     session.stop_requested.set()
     await agent_note(session, "App", "User pressed hang up.")
     if session.live is None and not session.simulated:
@@ -689,6 +731,7 @@ async def web_line_incoming(uid: str = Depends(current_user)) -> dict:
     session.transport = "web"
     await set_status(session, "ringing")
     await registry.broadcast(_incoming_event(session), uid)
+    push.incoming_call(uid, session.id, session.request)
     return {"id": session.id, "token": session.token}
 
 
@@ -747,8 +790,59 @@ async def twilio_incoming(request: Request) -> Response:
     session.twilio_call_sid = form.get("CallSid")
     await set_status(session, "ringing")
     await registry.broadcast(_incoming_event(session), uid)
-    twiml = telephony.stream_twiml(public_base_url(request), session)
+    push.incoming_call(uid, session.id, session.request)  # reaches a locked phone or a closed app
+    twiml = await _ring_then_answer(session, public_base_url(request))
     return Response(content=twiml, media_type="application/xml")
+
+
+async def _ring_then_answer(session: CallSession, base_url: str) -> str:
+    """The caller hears a normal ring while the user's phone flashes and buzzes, and the user chooses:
+    Suno answers with the user leading ("assisted"), Suno's AI leads ("ai"), or Decline (busy).
+    Twilio allows a call webhook 15 seconds at most, so the ring lasts ring_seconds (11 by default).
+    If the user doesn't choose: UNANSWERED_CALLS decides (take a message, missed call, or the AI)."""
+    settings = get_settings()
+    choice = "ai"  # no ring window (tests, or RING_SECONDS=0): the AI answers at once
+    if settings.ring_seconds > 0:
+        session.pickup = asyncio.get_running_loop().create_future()
+        try:
+            choice = await asyncio.wait_for(asyncio.shield(session.pickup), settings.ring_seconds)
+        except asyncio.TimeoutError:
+            choice = {"missed": "missed", "ai": "ai"}.get(settings.unanswered_calls, "message")
+        finally:
+            session.pickup = None
+    who = str(session.request.get("contact_name") or session.request.get("from") or "the caller")
+    if choice in ("decline", "missed"):
+        session.outcome = {
+            "outcome": "declined" if choice == "decline" else "missed",
+            "summary_en": "You declined the call." if choice == "decline" else f"Missed call from {who}.",
+            "summary_ur": "آپ نے کال رد کر دی۔" if choice == "decline" else f"{who} کی کال کا جواب نہیں دیا گیا۔",
+            "booking": None,
+        }
+        await emit(session, "outcome", **session.outcome)
+        await set_status(session, "canceled" if choice == "decline" else "no-answer")
+        _spawn(finalize_call(session))
+        return telephony.reject_twiml()
+    if choice == "assisted":
+        session.taken_over = True  # the user leads from the first word; Suno only says what they type
+        await emit(session, "takeover", on=True)
+    elif choice == "message":
+        session.request["unanswered"] = True
+        await agent_note(session, "Caller", "Nobody picked up in time: Suno is taking a message.")
+    return telephony.stream_twiml(base_url, session)
+
+
+class PickupRequest(BaseModel):
+    mode: str = Field(pattern="^(ai|assisted)$")
+
+
+@app.post("/api/calls/{call_id}/pickup")
+async def pickup(call_id: str, body: PickupRequest, uid: str = Depends(current_user)) -> dict:
+    """The user answered a ringing call: "assisted" (they lead, Suno speaks their words) or "ai" (Suno leads)."""
+    session = _live_owned(call_id, uid)
+    if session.pickup is not None and not session.pickup.done():
+        session.pickup.set_result(body.mode)
+        return {"ok": True, "answered": True}
+    return {"ok": True, "answered": False}  # the ring had already ended
 
 
 @app.post("/twilio/status")

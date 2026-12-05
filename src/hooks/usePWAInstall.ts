@@ -48,13 +48,19 @@ export function usePWAInstall(): PWAInstallState {
   }, []);
 
   const install = useCallback(async () => {
-    if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-      return true;
+    const promptEvent = deferredPrompt;
+    if (!promptEvent) return false;
+    // Each install prompt can be shown only once; the browser offers a new one later.
+    setDeferredPrompt(null);
+    try {
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      if (outcome === 'accepted') {
+        setIsInstalled(true);
+        return true;
+      }
+    } catch {
+      // already used or blocked: the screen falls back to the browser-menu hint
     }
     return false;
   }, [deferredPrompt]);
@@ -65,6 +71,16 @@ export function usePWAInstall(): PWAInstallState {
     isIOS,
     install,
   };
+}
+
+/** After sign-up, show the install screen only on a phone where Suno isn't installed yet. */
+export function shouldOfferInstall(): boolean {
+  if (typeof window === 'undefined') return false;
+  const onPhone = /android|iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  const installed =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+  return onPhone && !installed;
 }
 
 export function useOnlineStatus(): boolean {
