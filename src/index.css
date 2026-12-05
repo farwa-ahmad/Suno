@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+/* Screens tall enough for a fixed call layout; shorter ones (landscape phones, big zoom) scroll as a page */
+@custom-variant tall (@media (min-height: 560px));
 
 @theme {
   /* Semantic Status Colors */

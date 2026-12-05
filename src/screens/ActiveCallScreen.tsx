@@ -27,10 +27,42 @@ export function ActiveCallScreen() {
 
   const [replyInput, setReplyInput] = useState('');
   const transcriptEndRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLElement>(null);
+  const followLatest = useRef(true); // the reader is at the newest line, so new lines keep coming into view
+  const [newBelow, setNewBelow] = useState(false);
+  const lastLine = activeCall?.transcript[activeCall.transcript.length - 1];
 
+  const scrollToLatest = (smooth: boolean) => {
+    const log = logRef.current;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches || !smooth ? 'auto' : 'smooth';
+    if (log && log.scrollHeight > log.clientHeight + 1) log.scrollTo({ top: log.scrollHeight, behavior: motion });
+    else transcriptEndRef.current?.scrollIntoView({ block: 'end', behavior: motion }); // short screens scroll as a page
+    followLatest.current = true;
+    setNewBelow(false);
+  };
+
+  // New captions come into view only if the reader is already at the newest line: someone reading
+  // an earlier line isn't pulled away; a "New captions" button appears instead.
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeCall?.transcript.length, activeCall?.activeCard?.id]);
+    if (followLatest.current) scrollToLatest(true);
+    else setNewBelow(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCall?.transcript.length, lastLine?.textEn, lastLine?.textUr]);
+
+  // A card docking or leaving resizes the chat window: the newest line stays in view.
+  useEffect(() => {
+    if (!followLatest.current) return;
+    const frame = window.requestAnimationFrame(() => scrollToLatest(false));
+    return () => window.cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCall?.activeCard?.id]);
+
+  const onLogScroll = () => {
+    const log = logRef.current;
+    if (!log) return;
+    followLatest.current = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    if (followLatest.current) setNewBelow(false);
+  };
 
   if (!activeCall) {
     return (
@@ -85,8 +117,8 @@ export function ActiveCallScreen() {
   ] as const;
 
   return (
-    <div className="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col">
-      <div className="max-w-[390px] md:max-w-5xl mx-auto w-full flex-1 flex flex-col justify-between pb-6 md:px-6 md:py-6">
+    <div className="min-h-screen tall:h-dvh tall:min-h-0 tall:overflow-hidden bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col">
+      <div className="max-w-[390px] md:max-w-5xl mx-auto w-full flex-1 tall:min-h-0 flex flex-col justify-between pb-6 tall:pb-3 md:px-6 md:py-6 tall:md:py-4">
         {/* Persistent Call Status Header */}
         <header className="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b md:border md:rounded-lg border-light-outline-variant dark:border-dark-outline-variant px-page-margin pt-gutter-lg pb-gutter-md flex flex-col gap-gutter-sm sticky top-0 md:static z-20">
           <div className="flex items-center justify-between gap-gutter-sm">
@@ -176,9 +208,17 @@ export function ActiveCallScreen() {
         </header>
 
         {/* Main Workspace: 2 columns on desktop, single vertical stream on mobile */}
-        <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:py-6">
-          {/* Live Transcript Column */}
-          <main className="md:col-span-7 px-page-margin md:px-0 py-gutter-lg md:py-0 flex flex-col gap-gutter-md flex-1">
+        <div className="flex-1 tall:min-h-0 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:py-6 tall:md:pt-4 tall:md:pb-0">
+          {/* Live Transcript Column: its own scrolling window on tall screens; the card and controls stay put */}
+          <main
+            ref={logRef}
+            onScroll={onLogScroll}
+            role="log"
+            aria-live="polite"
+            aria-label={lang === 'ur' ? 'کال کے کیپشن' : 'Call captions'}
+            tabIndex={0}
+            className="relative md:col-span-7 px-page-margin md:px-0 py-gutter-lg md:py-0 flex flex-col gap-gutter-md flex-1 tall:min-h-0 tall:overflow-y-auto tall:overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+          >
             {aiError && (
               <div
                 role="alert"
@@ -299,18 +339,6 @@ export function ActiveCallScreen() {
               );
             })}
 
-            {/* Mobile inline Dynamic AI Card (on desktop shown in right column too, hidden on md+ here to avoid duplication) */}
-            {activeCall.activeCard && (
-              <div className="md:hidden">
-                <DynamicInteractionCard
-                  key={`${activeCall.activeCard.id}-${lang}`}
-                  card={activeCall.activeCard}
-                  disabled={aiLoading}
-                  onResolve={(summary, spoken, answer) => void resolveInteractionCard(summary, spoken, answer)}
-                />
-              </div>
-            )}
-
             {aiLoading && (
               <div className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
                 <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary animate-spin" aria-hidden="true">
@@ -323,13 +351,25 @@ export function ActiveCallScreen() {
             )}
 
             <div ref={transcriptEndRef} />
+            {newBelow && (
+              <button
+                type="button"
+                onClick={() => scrollToLatest(true)}
+                className="sticky bottom-2 self-center inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md shadow-md"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  arrow_downward
+                </span>
+                {lang === 'ur' ? 'نئے کیپشن' : 'New captions'}
+              </button>
+            )}
           </main>
 
           {/* Right Column on Desktop + Footer Controls on Mobile */}
           {/* On a wide screen the card and the controls stay in view while the transcript scrolls */}
-          <aside className="md:col-span-5 flex flex-col justify-between gap-gutter-md md:sticky md:top-6 md:self-start md:max-h-[calc(100vh-3rem)] md:overflow-y-auto">
+          <aside className="md:col-span-5 flex flex-col justify-between gap-gutter-md shrink-0 md:sticky md:top-6 md:self-start md:max-h-[calc(100vh-3rem)] md:overflow-y-auto tall:md:static tall:md:self-stretch tall:md:max-h-none tall:md:min-h-0">
             {activeCall.activeCard && (
-              <div className="hidden md:block">
+              <div className="px-page-margin md:px-0 pt-gutter-sm md:pt-0 max-h-[45dvh] md:max-h-none overflow-y-auto">
                 <DynamicInteractionCard
                   key={`${activeCall.activeCard.id}-${lang}`}
                   card={activeCall.activeCard}
@@ -341,8 +381,8 @@ export function ActiveCallScreen() {
 
             {/* Bottom Live Call Controls: Quick replies, Typed input, Takeover, End Call */}
             <footer className="px-page-margin md:px-gutter-lg pt-gutter-md md:pb-gutter-lg border-t md:border md:rounded-lg border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
-              {/* Quick response chips */}
-              <div className="flex gap-gutter-sm overflow-x-auto pb-1">
+              {/* Quick response chips (hidden while a card waits for a decision, to give the card room) */}
+              <div className={`${activeCall.activeCard ? 'hidden' : 'flex'} gap-gutter-sm overflow-x-auto pb-1`}>
                 {quickReplies.map((chip) => (
                   <button
                     key={chip}
