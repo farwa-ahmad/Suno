@@ -3,7 +3,10 @@
  * Browsers only allow these while Suno is open on screen (push notifications cover a locked phone).
  * Vibration and the flashlight work on Android; iPhones get the screen pulse only.
  * Flashes stay at two per second or fewer, under the three-per-second seizure limit (WCAG 2.3.1).
+ * Inside the Android app, vibration and the flashlight come from native code (src/lib/native.ts).
  */
+
+import { callNative, inNativeApp } from './native';
 
 const RING_LIMIT_MS = 30_000;
 const RING_PATTERN = [800, 400, 800, 400, 800, 400]; // like a phone ringing: 3.6 s, repeated
@@ -104,14 +107,15 @@ function stopTorchBlink(): void {
 /** An incoming call: rings by vibration and, if flash alerts are on, blinks the flashlight and pulses the screen. */
 export function startRinging(options: { flash: boolean }): void {
   stopRinging();
+  const nativeRing = callNative('ring', { flash: options.flash }); // the app rings and blinks by itself
   const ring = () => {
-    vibrate(RING_PATTERN);
+    if (!nativeRing) vibrate(RING_PATTERN);
     if (options.flash) pulseScreen(2);
   };
   ring();
   ringInterval = window.setInterval(ring, 3600);
   ringTimeout = window.setTimeout(stopRinging, RING_LIMIT_MS);
-  if (options.flash) void startTorchBlink();
+  if (options.flash && !nativeRing) void startTorchBlink();
 }
 
 export function stopRinging(): void {
@@ -120,18 +124,19 @@ export function stopRinging(): void {
   window.clearTimeout(ringTimeout);
   ringInterval = undefined;
   ringTimeout = undefined;
-  if (wasRinging) vibrate(0); // Chrome logs an error for vibrate() before the first tap
+  if (wasRinging && !callNative('stop')) vibrate(0); // Chrome logs an error for vibrate() before the first tap
   stopTorchBlink();
 }
 
 /** The agent needs the user (a question card, a pause, an urgent message). */
 export function attention(options: { vibrate: boolean; flash: boolean }): void {
-  if (options.vibrate) vibrate(ATTENTION_PATTERN);
+  if (options.vibrate && !callNative('buzz')) vibrate(ATTENTION_PATTERN);
   if (options.flash) pulseScreen(1);
 }
 
 /** Asks for the camera once (only for its light), so a later call can blink it without a prompt. */
 export async function allowFlashlight(): Promise<boolean> {
+  if (inNativeApp()) return true; // the app's flashlight needs no camera permission
   const track = await openTorch();
   track?.stop();
   return Boolean(track);

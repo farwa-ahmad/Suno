@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Suno</string>
+    <string name="title_activity_main">Suno</string>
+    <string name="package_name">pk.suno.app</string>
+    <string name="custom_url_scheme">pk.suno.app</string>
+</resources>

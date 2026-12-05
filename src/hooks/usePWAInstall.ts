@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { inNativeApp } from '../lib/native';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -22,7 +23,8 @@ export function usePWAInstall(): PWAInstallState {
 
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+      inNativeApp(); // the Android app counts as installed
     setIsInstalled(isStandalone);
 
     const userAgent = window.navigator.userAgent.toLowerCase();
@@ -79,7 +81,8 @@ export function shouldOfferInstall(): boolean {
   const onPhone = /android|iphone|ipad|ipod/i.test(window.navigator.userAgent);
   const installed =
     window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+    inNativeApp();
   return onPhone && !installed;
 }
 
