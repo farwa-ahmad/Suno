@@ -3,7 +3,8 @@ import { AppShell } from '../components/AppShell';
 import { useSuno } from '../context/SunoContext';
 
 export function SettingsScreen() {
-  const { goBack, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData, enableAlerts } = useSuno();
+  const { goBack, t, lang, setLang, theme, setTheme, settings, updateSettings, resetAllData, enableAlerts, testAlerts } = useSuno();
+  const [testResult, setTestResult] = React.useState<'idle' | 'testing' | 'sent' | 'no-push'>('idle');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const personas = [
@@ -191,6 +192,32 @@ export function SettingsScreen() {
                   className="w-5 h-5 rounded text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </label>
+              <div className="flex items-center justify-between gap-gutter-md min-h-[48px] border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm">
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" aria-live="polite">
+                  {testResult === 'sent'
+                    ? lang === 'ur'
+                      ? 'آزمائشی اطلاع بھیج دی گئی'
+                      : 'Sent: a test notification is on its way'
+                    : testResult === 'no-push'
+                    ? lang === 'ur'
+                      ? 'اس فون پر اطلاعات بند ہیں'
+                      : 'Notifications are off on this device'
+                    : lang === 'ur'
+                    ? 'فلیش، وائبریشن اور اطلاع آزمائیں'
+                    : 'Try the flash, vibration and a notification'}
+                </span>
+                <button
+                  type="button"
+                  disabled={testResult === 'testing'}
+                  onClick={() => {
+                    setTestResult('testing');
+                    void testAlerts().then(setTestResult);
+                  }}
+                  className="min-h-[40px] px-4 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md shrink-0"
+                >
+                  {lang === 'ur' ? 'آزمائیں' : 'Test alerts'}
+                </button>
+              </div>
             </section>
 
             {/* Privacy & Usage Limits */}

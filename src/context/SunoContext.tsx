@@ -372,6 +372,8 @@ interface SunoContextValue {
   resolveInteractionCard: (summary: string, spokenInstruction?: string, answer?: CardAnswer) => Promise<void>;
   /** Called when the user turns an alert switch on: asks for notifications (and the camera light), shows a sample. */
   enableAlerts: (options: { flash?: boolean }) => void;
+  /** Settings > Test alerts: a 4-second ring and a real test notification. */
+  testAlerts: () => Promise<'sent' | 'no-push'>;
   toggleTakeover: () => void;
   endActiveCall: () => Promise<void>;
   speakTextAloud: (text: string, isUrdu?: boolean) => void;
@@ -599,6 +601,21 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
 
   // Push notifications reach a locked phone; the app's public push key comes from /api/config.
   const pushKeyRef = useRef('');
+
+  /** Settings > Test alerts: rings for 4 s (flash, vibration, pulses) and sends a real test notification. */
+  const testAlerts = useCallback(async (): Promise<'sent' | 'no-push'> => {
+    const subscribed = syncPush(pushKeyRef.current, true); // first: the permission prompt needs the tap
+    if (settingsRef.current.cameraFlashAlert) void allowFlashlight();
+    startRinging({ flash: settingsRef.current.cameraFlashAlert });
+    window.setTimeout(stopRinging, 4000);
+    if (!(await subscribed)) return 'no-push';
+    try {
+      const result = await api<{ sent: number }>('/api/push/test', { method: 'POST' });
+      return result.sent > 0 ? 'sent' : 'no-push';
+    } catch {
+      return 'no-push';
+    }
+  }, []);
 
   /** Turning an alert on (a tap) asks for notifications and, for flash alerts, the camera light, then shows a sample. */
   const enableAlerts = useCallback((options: { flash?: boolean }) => {
@@ -1682,6 +1699,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         requestNextCallerTurn,
         resolveInteractionCard,
         enableAlerts,
+        testAlerts,
         toggleTakeover,
         endActiveCall,
         speakTextAloud,

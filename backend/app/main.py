@@ -319,6 +319,18 @@ async def push_subscribe(body: PushSubscriptionBody, request: Request, uid: str 
     return {"ok": True}
 
 
+@app.post("/api/push/test")
+async def push_test(uid: str = Depends(current_user)) -> dict:
+    """Settings > Test alerts: a real notification to this account's devices (shown even with the app open)."""
+    sent = await push.notify(
+        uid, "test", "test",
+        en=("Suno test alert", "Notifications work: calls will reach you like this."),
+        ur=("سُنو کا آزمائشی الرٹ", "اطلاعات کام کر رہی ہیں: کالز اسی طرح آپ تک پہنچیں گی۔"),
+        ttl=60,
+    )
+    return {"sent": sent}
+
+
 @app.post("/api/push/unsubscribe")
 async def push_unsubscribe(body: PushEndpointBody, uid: str = Depends(current_user)) -> dict:
     await push.unsubscribe(uid, body.endpoint)

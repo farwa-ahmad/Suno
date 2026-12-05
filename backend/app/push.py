@@ -79,7 +79,7 @@ async def notify(
         "title": title,
         "body": body,
         "tag": f"call-{call_id}",  # a call's later notifications replace its earlier ones
-        "url": f"/?call={call_id}",
+        "url": "/" if kind == "test" else f"/?call={call_id}",
     }
     data = json.dumps(payload, ensure_ascii=False)
     # Topic: if the phone is offline, a newer message for the same call replaces an undelivered older one.

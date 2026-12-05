@@ -65,7 +65,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (windows.some((client) => client.visibilityState === 'visible')) return;
+      // While the app is on screen it alerts by itself; a test notification always shows.
+      if (data.type !== 'test' && windows.some((client) => client.visibilityState === 'visible')) return;
       const incoming = data.type === 'incoming';
       await self.registration.showNotification(data.title || 'Suno', {
         body: data.body || '',
