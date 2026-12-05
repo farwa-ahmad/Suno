@@ -4,7 +4,8 @@ import { DynamicInteractionCard } from '../components/DynamicInteractionCard';
 import { formatSeconds, useSuno } from '../context/SunoContext';
 
 /** How long Roman mode waits for a finished line's Roman caption before showing it as heard. */
-const ROMAN_WAIT_MS = 6000;
+// A helper line still being written by the captions agent shows nothing (no "…").
+const ready = (text?: string): text is string => Boolean(text) && text !== '…';
 
 export function ActiveCallScreen() {
   const {
@@ -200,18 +201,8 @@ export function ActiveCallScreen() {
             )}
 
             {activeCall.transcript.map((entry) => {
-              // Captions in Roman Urdu by default; "Urdu + English" shows Urdu script with English.
-              // On a real call, Roman mode shows each line once, in Roman letters: "…" while the person
-              // talks and the captions agent writes it, then the Roman line. If no Roman line comes
-              // within a few seconds, the line falls back to how it was heard.
-              const romanMode = (settings.captionScript ?? 'roman') === 'roman';
-              const awaitingRoman =
-                romanMode &&
-                Boolean(activeCall.backendId) &&
-                !entry.textRoman &&
-                (entry.speaker === 'caller' || entry.speaker === 'ai') &&
-                (!entry.finalAt || Date.now() - entry.finalAt < ROMAN_WAIT_MS);
-              const romanText = romanMode ? (awaitingRoman ? '…' : entry.textRoman) : undefined;
+              // Each line shows at once, as it was spoken: Urdu in Urdu script, English in English.
+              // The translation under it appears when the captions agent has written it.
               if (entry.speaker === 'decision') {
                 return (
                   <div
@@ -243,7 +234,13 @@ export function ActiveCallScreen() {
                       {entry.speakerLabel}
                     </span>
                     <div className="rounded-lg rounded-tr-sm bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-secondary/20 dark:border-dark-secondary/20 p-gutter-md">
-                      <p className="font-body text-body-md text-pretty">{romanText ? (entry.speaker === 'ai' && !awaitingRoman ? `"${romanText}"` : romanText) : entry.textEn}</p>
+                      {/[\u0600-\u06FF]/.test(entry.textEn) ? (
+                        <p className="font-urdu text-body-lg text-pretty text-right" dir="rtl" lang="ur">
+                          {entry.textEn}
+                        </p>
+                      ) : (
+                        <p className="font-body text-body-md text-pretty">{entry.textEn}</p>
+                      )}
                     </div>
                   </div>
                 );
@@ -251,7 +248,7 @@ export function ActiveCallScreen() {
 
               // Caller turn with bilingual caption (Urdu primary when lang === 'ur')
               // A line leads in the language it was spoken in; otherwise Urdu leads when the app is in Urdu.
-              if (!romanText && (entry.spokenLang === 'ur' || (lang === 'ur' && entry.spokenLang !== 'en')) && entry.textUr) {
+              if ((entry.spokenLang === 'ur' || (lang === 'ur' && entry.spokenLang !== 'en')) && ready(entry.textUr)) {
                 return (
                   <div key={entry.id} className="flex flex-col gap-gutter-xs max-w-[88%]">
                     <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -265,13 +262,15 @@ export function ActiveCallScreen() {
                       >
                         {entry.textUr}
                       </p>
-                      <p
-                        dir="ltr"
-                        lang="en"
-                        className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-left"
-                      >
-                        {entry.textEn}
-                      </p>
+                      {ready(entry.textEn) && (
+                        <p
+                          dir="ltr"
+                          lang="en"
+                          className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-left"
+                        >
+                          {entry.textEn}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );
@@ -284,9 +283,9 @@ export function ActiveCallScreen() {
                   </span>
                   <div className="rounded-lg rounded-tl-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
                     <p className="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
-                      {romanText ?? entry.textEn}
+                      {entry.textEn}
                     </p>
-                    {!romanText && entry.textUr && (
+                    {ready(entry.textUr) && (
                       <p
                         className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-right font-urdu"
                         dir="rtl"
