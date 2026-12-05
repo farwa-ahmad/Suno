@@ -1,6 +1,5 @@
 import React from 'react';
 import { AppShell } from '../components/AppShell';
-import { InstallBanner } from '../components/InstallBanner';
 import { useSuno } from '../context/SunoContext';
 import { Contact } from '../types/suno';
 
@@ -120,9 +119,6 @@ export function HomeScreen() {
               </button>
             </section>
           )}
-
-          {/* Our own "Install Suno" option (browser only), below any ringing call */}
-          <InstallBanner />
 
           {/* Primary Actions Grid */}
           <section aria-label="Primary actions" className="grid grid-cols-2 gap-gutter-md">
