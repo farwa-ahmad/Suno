@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse,
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import practice, push, telephony
+from . import fcm, practice, push, telephony
 from .agents import intake, policy
 from .auth import CLASSIC_UID, current_user, require_real_call_access
 from .bridge import PhoneTransport, WebTransport, finalize_call, run_agent_call, send_text
@@ -329,6 +329,17 @@ async def push_test(uid: str = Depends(current_user)) -> dict:
         ttl=60,
     )
     return {"sent": sent}
+
+
+class FcmTokenBody(BaseModel):
+    token: str = Field(min_length=20, max_length=4096)
+
+
+@app.post("/api/push/fcm")
+async def push_fcm(body: FcmTokenBody, uid: str = Depends(current_user)) -> dict:
+    """The Android app's Firebase Cloud Messaging token: incoming calls take over its screen."""
+    await fcm.register(uid, body.token.strip())
+    return {"ok": True}
 
 
 @app.post("/api/push/unsubscribe")
@@ -810,6 +821,7 @@ async def _ring_then_answer(session: CallSession, base_url: str) -> str:
             choice = {"missed": "missed", "ai": "ai"}.get(settings.unanswered_calls, "message")
         finally:
             session.pickup = None
+    fcm.call_settled(session.uid, session.id)  # the Android app stops ringing whatever was chosen
     who = str(session.request.get("contact_name") or session.request.get("from") or "the caller")
     if choice in ("decline", "missed"):
         session.outcome = {

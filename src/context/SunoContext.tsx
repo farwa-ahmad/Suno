@@ -14,6 +14,7 @@ import { PWAInstallState, shouldOfferInstall, usePWAInstall } from '../hooks/use
 import { api, getConfig, initAuth, numberKey, prettyNumber, streamUrl } from '../lib/api';
 import { allowFlashlight, attention, startRinging, stopRinging } from '../lib/alerts';
 import { syncPush } from '../lib/push';
+import { askNative, callNative, inNativeApp } from '../lib/native';
 import { cardFromQuestion, QuestionEvent } from '../lib/cards';
 import {
   ActiveCallSession,
@@ -677,6 +678,12 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
             return syncPush(pushKeyRef.current); // keeps this device registered; never prompts here
           })
           .catch(() => undefined);
+        if (inNativeApp()) {
+          // The Android app: incoming calls wake it and take over the screen (Firebase Cloud Messaging).
+          askNative<{ token?: string }>('pushToken')
+            .then((result) => (result?.token ? api('/api/push/fcm', { body: { token: result.token } }) : undefined))
+            .catch(() => undefined);
+        }
         await Promise.all([refreshRecords(), refreshUsage()]);
       } catch (err) {
         if (!cancelled) console.warn('Suno: working offline, the server could not be reached.', err);
@@ -1570,7 +1577,8 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
           await refreshRecords();
           openCallOutcome(callId);
         } else if (call.mode === 'incoming') {
-          presentIncomingCall(callId, String(request.from ?? ''), String(request.contact_name ?? ''), false);
+          // The Android app's call screen keeps ringing until the user chooses; a tapped browser notification doesn't.
+          presentIncomingCall(callId, String(request.from ?? ''), String(request.contact_name ?? ''), inNativeApp());
         } else {
           attachIncomingCall(callId, {
             contactName: String(request.contact_name || request.to || 'Call'),
@@ -1589,9 +1597,17 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   // The app opened from a notification (?call=<id>), or a notification tapped while the app is open.
   useEffect(() => {
     if (!serverReady) return;
-    const callId = new URLSearchParams(window.location.search).get('call');
+    const params = new URLSearchParams(window.location.search);
+    const callId = params.get('call');
     if (!callId) return;
     window.history.replaceState(null, '', window.location.pathname);
+    if (params.get('decline') === '1') {
+      // "Decline" on the Android app's call screen: the caller hears busy, nothing is answered.
+      stopRinging();
+      callNative('stop');
+      api(`/api/calls/${encodeURIComponent(callId)}/hangup`, { method: 'POST' }).catch(() => undefined);
+      return;
+    }
     void openCallFromNotification(callId);
   }, [openCallFromNotification, serverReady]);
 

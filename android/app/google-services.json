@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "613851186351",
+    "project_id": "gdp-event-5emlrc",
+    "storage_bucket": "gdp-event-5emlrc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:613851186351:android:35aeb6034a65523125405a",
+        "android_client_info": {
+          "package_name": "pk.suno.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwcdshscZ7MMq1T3hkBLapqOZnAGiwZv8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

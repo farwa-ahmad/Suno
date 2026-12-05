@@ -15,7 +15,7 @@ SERVICE="${SERVICE:-suno}"
 gcloud config set project "$PROJECT" >/dev/null
 echo "Enabling APIs..."
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  aiplatform.googleapis.com firestore.googleapis.com identitytoolkit.googleapis.com >/dev/null
+  aiplatform.googleapis.com firestore.googleapis.com identitytoolkit.googleapis.com fcm.googleapis.com >/dev/null
 
 if ! gcloud firestore databases describe --database="(default)" >/dev/null 2>&1; then
   echo "Creating Firestore database..."
@@ -25,7 +25,7 @@ fi
 echo "Granting the Cloud Run service account access to Gemini (Vertex AI) and Firestore..."
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
 SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
-for ROLE in roles/aiplatform.user roles/datastore.user; do
+for ROLE in roles/aiplatform.user roles/datastore.user roles/firebasecloudmessaging.admin; do
   # Retried: creating Firestore or enabling APIs can change the project's IAM policy at the same moment.
   for ATTEMPT in 1 2 3 4 5; do
     if gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${SA}" --role="$ROLE" --condition=None >/dev/null 2>&1; then

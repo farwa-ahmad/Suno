@@ -21,6 +21,17 @@ export function inNativeApp(): boolean {
   return bridge() !== null;
 }
 
+/** Asks SunoNativePlugin for something (the push token); null outside the Android app or on failure. */
+export async function askNative<T>(method: 'pushToken', options: object = {}): Promise<T | null> {
+  const cap = bridge();
+  if (!cap?.nativePromise) return null;
+  try {
+    return (await cap.nativePromise('SunoNative', method, options)) as T;
+  } catch {
+    return null;
+  }
+}
+
 /** Calls SunoNativePlugin; returns false (and does nothing) outside the Android app. */
 export function callNative(method: 'ring' | 'stop' | 'buzz', options: object = {}): boolean {
   const cap = bridge();

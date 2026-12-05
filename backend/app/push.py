@@ -14,6 +14,7 @@ from typing import Any
 
 from pywebpush import WebPushException, webpush
 
+from . import fcm
 from .config import get_settings
 from .store import get_store
 
@@ -112,6 +113,7 @@ def notify_soon(*args: Any, **kwargs: Any) -> None:
 
 
 def incoming_call(uid: str, call_id: str, request: dict) -> None:
+    fcm.incoming_call(uid, call_id, request)  # the Android app takes over the screen, like WhatsApp
     who = str(request.get("contact_name") or request.get("from") or "").strip()
     notify_soon(
         uid, "incoming", call_id,
