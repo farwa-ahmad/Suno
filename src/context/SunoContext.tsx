@@ -10,6 +10,7 @@ import {
   getPresetCards,
 } from '../data/seedData';
 import { TRANSLATIONS, Translations } from '../data/translations';
+import { PWAInstallState, shouldOfferInstall, usePWAInstall } from '../hooks/usePWAInstall';
 import { api, getConfig, initAuth, numberKey, prettyNumber, streamUrl } from '../lib/api';
 import { allowFlashlight, attention, startRinging, stopRinging } from '../lib/alerts';
 import { syncPush } from '../lib/push';
@@ -395,6 +396,7 @@ interface SunoContextValue {
   settings: SunoSettings;
   updateSettings: (patch: Partial<SunoSettings>) => void;
   resetAllData: () => void;
+  pwa: PWAInstallState;
 }
 
 const SunoContext = createContext<SunoContextValue | null>(null);
@@ -404,6 +406,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
 
   const [screen, setScreen] = useState<ScreenId>(initial.isAuthenticated ? 'home' : 'onboarding');
   const [historyStack, setHistoryStack] = useState<ScreenId[]>([]);
+  const pwa = usePWAInstall();
 
   const [isAuthenticated, setIsAuthenticated] = useState(initial.isAuthenticated);
   const [userName, setUserName] = useState(initial.userName);
@@ -733,7 +736,8 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
     setMemoryChips((prev) =>
       prev.map((c) => (c.id === 'mem-name' ? { ...c, label: `Name: ${cleanName}`, value: cleanName } : c))
     );
-    setScreen('home');
+    setHistoryStack([]);
+    setScreen(shouldOfferInstall() ? 'install' : 'home');
   }, []);
 
   const updateIdentity = useCallback((name: string, city: string) => {
@@ -1721,6 +1725,7 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
         settings,
         updateSettings,
         resetAllData,
+        pwa,
       }}
     >
       {children}

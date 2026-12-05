@@ -9,7 +9,8 @@ export type ScreenId =
   | 'call-outcome'
   | 'call-history'
   | 'memory'
-  | 'settings';
+  | 'settings'
+  | 'install';
 
 export type LanguageCode = 'en' | 'ur';
 export type CallMode = 'assisted' | 'ai';

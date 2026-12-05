@@ -17,6 +17,7 @@ export function HomeScreen() {
     setDialMode,
     prefillDelegateFromContact,
     loadScenarioPreset,
+    pwa,
   } = useSuno();
 
   const quickContacts = contacts.slice(0, 3);
@@ -293,6 +294,32 @@ export function HomeScreen() {
               ))}
             </div>
           </section>
+
+          {/* Install Suno Shortcut (not shown inside the installed app) */}
+          {!pwa.isInstalled && (
+            <button
+              type="button"
+              onClick={() => navigate('install')}
+              className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-start transition-colors"
+            >
+              <div className="flex items-center gap-gutter-md min-w-0">
+                <span className="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">
+                  install_mobile
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                    {t.homeInstallTitle}
+                  </span>
+                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                    {t.homeInstallSub}
+                  </span>
+                </div>
+              </div>
+              <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 rtl:rotate-180" aria-hidden="true">
+                chevron_right
+              </span>
+            </button>
+          )}
         </div>
       </main>
     </AppShell>

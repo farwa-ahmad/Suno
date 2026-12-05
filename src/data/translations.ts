@@ -124,6 +124,34 @@ export interface Translations {
   answerWithSunoBtn: string;
   letAiHandleBtn: string;
   declineCallBtn: string;
+  homeInstallTitle: string;
+  homeInstallSub: string;
+  settingsInstallTitle: string;
+  settingsInstallSub: string;
+  installReadyBadge: string;
+  installAlreadyInstalledBadge: string;
+  installTitle: string;
+  installSubtitle: string;
+  installAndroidTab: string;
+  installIosTab: string;
+  installAndroidHeading: string;
+  installAndroidStep1Title: string;
+  installAndroidStep1Desc: string;
+  installAndroidStep2Title: string;
+  installAndroidStep2Desc: string;
+  installIosHeading: string;
+  installIosStep1Title: string;
+  installIosStep1Desc: string;
+  installIosStep2Title: string;
+  installIosStep2Desc: string;
+  installCarrierNote: string;
+  installCtaBtn: string;
+  installOpenAppBtn: string;
+  installContinueBrowserBtn: string;
+  installManualHintAndroid: string;
+  installManualHintIos: string;
+  installSuccessMsg: string;
+  offlineBanner: string;
 }
 
 export const TRANSLATIONS: Record<LanguageCode, Translations> = {
@@ -253,6 +281,38 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     answerWithSunoBtn: 'Answer with Suno',
     letAiHandleBtn: 'Let AI handle it',
     declineCallBtn: 'Decline call',
+    homeInstallTitle: 'Install Suno on your phone',
+    homeInstallSub: 'Get instant visual incoming-call alerts',
+    settingsInstallTitle: 'Install Suno on phone',
+    settingsInstallSub: 'Android & iPhone home-screen setup',
+    installReadyBadge: 'Ready to install',
+    installAlreadyInstalledBadge: 'Installed on your device',
+    installTitle: 'Install Suno on your phone',
+    installSubtitle:
+      'Add Suno to your home screen for instant calling, visual incoming-call alerts, and live Urdu & English captions without opening a browser.',
+    installAndroidTab: 'Android',
+    installIosTab: 'iPhone (iOS)',
+    installAndroidHeading: '2-step Android setup',
+    installAndroidStep1Title: 'Tap "Install Suno app" below',
+    installAndroidStep1Desc: 'Adds Suno directly to your home screen and app drawer.',
+    installAndroidStep2Title: 'Tap here to allow notifications',
+    installAndroidStep2Desc: 'So calls reach you even when Suno is closed. For a flash even on Mute, turn on Flash notifications in your phone settings.',
+    installIosHeading: 'Add to iPhone Home Screen',
+    installIosStep1Title: 'Tap Share in Safari',
+    installIosStep1Desc: 'On iOS 26 it is under the ••• button.',
+    installIosStep2Title: 'Choose "Add to Home Screen"',
+    installIosStep2Desc: 'Then open Suno from your home screen and allow notifications.',
+    installCarrierNote:
+      'Callers need nothing installed.',
+    installCtaBtn: 'Install Suno app',
+    installOpenAppBtn: 'Suno is installed · Go to Home',
+    installContinueBrowserBtn: 'Continue in browser',
+    installManualHintAndroid:
+      'Open your browser menu (⋮) and choose "Install app" or "Add to Home screen" to finish installing Suno.',
+    installManualHintIos:
+      'In Safari, tap Share (under the ••• button on iOS 26), then choose "Add to Home Screen".',
+    installSuccessMsg: 'Suno was added to your home screen.',
+    offlineBanner: 'Offline mode · Saved transcripts & memory available',
   },
   ur: {
     appName: 'سُنو',
@@ -380,5 +440,37 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     answerWithSunoBtn: 'سُنو کے ساتھ جواب دیں',
     letAiHandleBtn: 'اے آئی کو سنبھالنے دیں',
     declineCallBtn: 'کال مسترد کریں',
+    homeInstallTitle: 'اپنے فون پر سُنو انسٹال کریں',
+    homeInstallSub: 'آنے والی کال کے فوری بصری الرٹس حاصل کریں',
+    settingsInstallTitle: 'فون پر سُنو انسٹال کریں',
+    settingsInstallSub: 'اینڈرائیڈ اور آئی فون ہوم اسکرین سیٹ اپ',
+    installReadyBadge: 'انسٹال کے لیے تیار',
+    installAlreadyInstalledBadge: 'آپ کے فون پر انسٹال ہے',
+    installTitle: 'اپنے فون پر سُنو انسٹال کریں',
+    installSubtitle:
+      'براہِ راست کالنگ، بصری الرٹس، اور اردو و انگریزی کیپشنز کے لیے سُنو کو ہوم اسکرین پر شامل کریں۔',
+    installAndroidTab: 'اینڈرائیڈ',
+    installIosTab: 'آئی فون (iOS)',
+    installAndroidHeading: 'اینڈرائیڈ پر 2 آسان مراحل',
+    installAndroidStep1Title: 'نیچے "سُنو ایپ انسٹال کریں" دبائیں',
+    installAndroidStep1Desc: 'سُنو براہِ راست آپ کی ہوم اسکرین اور ایپ ڈراور میں شامل ہو جائے گا۔',
+    installAndroidStep2Title: 'اطلاعات کی اجازت کے لیے یہاں ٹیپ کریں',
+    installAndroidStep2Desc: 'تاکہ سُنو بند ہو تب بھی کالز آپ تک پہنچیں۔ میوٹ پر بھی فلیش کے لیے فون کی سیٹنگز میں Flash notifications آن کریں۔',
+    installIosHeading: 'آئی فون ہوم اسکرین پر شامل کریں',
+    installIosStep1Title: 'سفاری میں شیئر (Share) دبائیں',
+    installIosStep1Desc: 'iOS 26 میں یہ ••• بٹن کے اندر ہے۔',
+    installIosStep2Title: '"Add to Home Screen" منتخب کریں',
+    installIosStep2Desc: 'پھر ہوم اسکرین سے سُنو کھولیں اور اطلاعات کی اجازت دیں۔',
+    installCarrierNote:
+      'دوسرے شخص کو کچھ انسٹال کرنے کی ضرورت نہیں۔',
+    installCtaBtn: 'سُنو ایپ انسٹال کریں',
+    installOpenAppBtn: 'سُنو انسٹال ہے · ہوم پر جائیں',
+    installContinueBrowserBtn: 'براؤزر میں جاری رکھیں',
+    installManualHintAndroid:
+      'انسٹال مکمل کرنے کے لیے اپنے براؤزر کا مینو (⋮) کھولیں اور "Install app" یا "Add to Home screen" منتخب کریں۔',
+    installManualHintIos:
+      'سفاری میں شیئر (Share) دبائیں (iOS 26 میں ••• بٹن کے اندر)، پھر "Add to Home Screen" منتخب کریں۔',
+    installSuccessMsg: 'سُنو کامیابی سے ہوم اسکرین پر شامل ہو گیا۔',
+    offlineBanner: 'آف لائن موڈ · محفوظ ٹرانسکرپٹس اور یادداشت دستیاب ہیں',
   },
 };
