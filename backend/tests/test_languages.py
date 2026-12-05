@@ -70,7 +70,7 @@ def test_persona_sets_the_starting_language_and_pace_is_ignored():
     assert (ayesha["agent_gender"], ayesha["default_language"]) == ("female", "Urdu + Eng")
 
 
-def test_a_refused_persona_voice_falls_back_to_the_default_voice(monkeypatch):
+def test_a_refused_persona_voice_falls_back_to_a_voice_of_the_same_gender(monkeypatch):
     from app import bridge
     from app.config import get_settings
 
@@ -93,15 +93,19 @@ def test_a_refused_persona_voice_falls_back_to_the_default_voice(monkeypatch):
     monkeypatch.setattr(bridge, "get_live_client", lambda: client)
     monkeypatch.setattr(bridge.caller, "build_live_config", lambda session, languages=None, voice=None: voice)
     monkeypatch.setattr(bridge, "_language_tier", 0)
-    session = SimpleNamespace(profile={"voice": "Sulafat"})
-
-    async def open_once():
+    async def open_once(session):
         async with AsyncExitStack() as stack:
             return await bridge._open_live(stack, session)
 
-    assert asyncio.run(open_once()) == "live-session"
-    assert tried == [None, get_settings().live_voice]
+    assert asyncio.run(open_once(SimpleNamespace(profile={"voice": "Sulafat", "agent_gender": "female"}))) == "live-session"
+    assert tried == [None, "Kore"]
     assert bridge._language_tier == 0  # a refused voice says nothing about the language list
+    tried.clear()
+    assert asyncio.run(open_once(SimpleNamespace(profile={"voice": "Schedar", "agent_gender": "male"}))) == "live-session"
+    assert tried == [None, "Puck"]  # Zaid keeps a man's voice, matching his verb forms
+    tried.clear()
+    asyncio.run(open_once(SimpleNamespace(profile={"voice": "Sulafat"})))
+    assert tried == [None, get_settings().live_voice]  # no persona gender: the server default
 
 
 def test_practice_calls_only_show_complete_cards():

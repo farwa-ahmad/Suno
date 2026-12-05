@@ -142,6 +142,14 @@ async def send_text(live, text: str) -> None:
 # The first transcription-language list Gemini accepted; lists it rejected are skipped from then on.
 _language_tier = 0
 
+# If Gemini refuses a persona's voice, the call goes on in a voice of the same gender, so the voice
+# still matches the persona's male or female verb forms. Puck and Kore are long-tested Live voices.
+FALLBACK_VOICES = {"male": "Puck", "female": "Kore"}
+
+
+def _fallback_voice(session: CallSession) -> str:
+    return FALLBACK_VOICES.get(str(session.profile.get("agent_gender") or ""), get_settings().live_voice)
+
 
 async def _open_live(stack: AsyncExitStack, session: CallSession):
     """Opens the Gemini Live session with the first transcription-language list Gemini accepts."""
@@ -157,10 +165,12 @@ async def _open_live(stack: AsyncExitStack, session: CallSession):
                 get_live_client().aio.live.connect(model=settings.live_model, config=caller.build_live_config(session, languages, voice))
             )
         except Exception as exc:  # noqa: BLE001  (a rejected setup: try the default voice, then shorter lists)
-            if voice is None and "voice" in str(exc).lower() and session.profile.get("voice") not in (None, settings.live_voice):
-                voice = settings.live_voice
-                log.warning("Gemini Live refused voice %s (%s); using %s", session.profile.get("voice"), str(exc)[:200], voice)
-                continue
+            if voice is None and "voice" in str(exc).lower():
+                fallback = _fallback_voice(session)
+                if session.profile.get("voice") not in (None, fallback):
+                    voice = fallback
+                    log.warning("Gemini Live refused voice %s (%s); using %s", session.profile.get("voice"), str(exc)[:200], voice)
+                    continue
             if not languages or index == len(tiers) - 1:
                 raise
             rcvd = getattr(exc, "rcvd", None)  # websockets' ConnectionClosed carries the close frame
