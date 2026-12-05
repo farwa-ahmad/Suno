@@ -4,7 +4,8 @@ import { DynamicInteractionCard } from '../components/DynamicInteractionCard';
 import { formatSeconds, useSuno } from '../context/SunoContext';
 
 /** How long Roman mode waits for a finished line's Roman caption before showing it as heard. */
-const ROMAN_WAIT_MS = 6000;
+// A helper line still being written by the captions agent shows nothing (no "…").
+const ready = (text?: string): text is string => Boolean(text) && text !== '…';
 
 export function ActiveCallScreen() {
   const {
@@ -26,10 +27,42 @@ export function ActiveCallScreen() {
 
   const [replyInput, setReplyInput] = useState('');
   const transcriptEndRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLElement>(null);
+  const followLatest = useRef(true); // the reader is at the newest line, so new lines keep coming into view
+  const [newBelow, setNewBelow] = useState(false);
+  const lastLine = activeCall?.transcript[activeCall.transcript.length - 1];
 
+  const scrollToLatest = (smooth: boolean) => {
+    const log = logRef.current;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches || !smooth ? 'auto' : 'smooth';
+    if (log && log.scrollHeight > log.clientHeight + 1) log.scrollTo({ top: log.scrollHeight, behavior: motion });
+    else transcriptEndRef.current?.scrollIntoView({ block: 'end', behavior: motion }); // short screens scroll as a page
+    followLatest.current = true;
+    setNewBelow(false);
+  };
+
+  // New captions come into view only if the reader is already at the newest line: someone reading
+  // an earlier line isn't pulled away; a "New captions" button appears instead.
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeCall?.transcript.length, activeCall?.activeCard?.id]);
+    if (followLatest.current) scrollToLatest(true);
+    else setNewBelow(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCall?.transcript.length, lastLine?.textEn, lastLine?.textUr]);
+
+  // A card docking or leaving resizes the chat window: the newest line stays in view.
+  useEffect(() => {
+    if (!followLatest.current) return;
+    const frame = window.requestAnimationFrame(() => scrollToLatest(false));
+    return () => window.cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCall?.activeCard?.id]);
+
+  const onLogScroll = () => {
+    const log = logRef.current;
+    if (!log) return;
+    followLatest.current = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    if (followLatest.current) setNewBelow(false);
+  };
 
   if (!activeCall) {
     return (
@@ -84,8 +117,8 @@ export function ActiveCallScreen() {
   ] as const;
 
   return (
-    <div className="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col">
-      <div className="max-w-[390px] md:max-w-5xl mx-auto w-full flex-1 flex flex-col justify-between pb-6 md:px-6 md:py-6">
+    <div className="min-h-screen tall:h-dvh tall:min-h-0 tall:overflow-hidden bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col">
+      <div className="max-w-[390px] md:max-w-5xl mx-auto w-full flex-1 tall:min-h-0 flex flex-col justify-between pb-6 tall:pb-3 md:px-6 md:py-6 tall:md:py-4">
         {/* Persistent Call Status Header */}
         <header className="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b md:border md:rounded-lg border-light-outline-variant dark:border-dark-outline-variant px-page-margin pt-gutter-lg pb-gutter-md flex flex-col gap-gutter-sm sticky top-0 md:static z-20">
           <div className="flex items-center justify-between gap-gutter-sm">
@@ -175,9 +208,17 @@ export function ActiveCallScreen() {
         </header>
 
         {/* Main Workspace: 2 columns on desktop, single vertical stream on mobile */}
-        <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:py-6">
-          {/* Live Transcript Column */}
-          <main className="md:col-span-7 px-page-margin md:px-0 py-gutter-lg md:py-0 flex flex-col gap-gutter-md flex-1">
+        <div className="flex-1 tall:min-h-0 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:py-6 tall:md:pt-4 tall:md:pb-0">
+          {/* Live Transcript Column: its own scrolling window on tall screens; the card and controls stay put */}
+          <main
+            ref={logRef}
+            onScroll={onLogScroll}
+            role="log"
+            aria-live="polite"
+            aria-label={lang === 'ur' ? 'کال کے کیپشن' : 'Call captions'}
+            tabIndex={0}
+            className="relative md:col-span-7 px-page-margin md:px-0 py-gutter-lg md:py-0 flex flex-col gap-gutter-md flex-1 tall:min-h-0 tall:overflow-y-auto tall:overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+          >
             {aiError && (
               <div
                 role="alert"
@@ -200,18 +241,8 @@ export function ActiveCallScreen() {
             )}
 
             {activeCall.transcript.map((entry) => {
-              // Captions in Roman Urdu by default; "Urdu + English" shows Urdu script with English.
-              // On a real call, Roman mode shows each line once, in Roman letters: "…" while the person
-              // talks and the captions agent writes it, then the Roman line. If no Roman line comes
-              // within a few seconds, the line falls back to how it was heard.
-              const romanMode = (settings.captionScript ?? 'roman') === 'roman';
-              const awaitingRoman =
-                romanMode &&
-                Boolean(activeCall.backendId) &&
-                !entry.textRoman &&
-                (entry.speaker === 'caller' || entry.speaker === 'ai') &&
-                (!entry.finalAt || Date.now() - entry.finalAt < ROMAN_WAIT_MS);
-              const romanText = romanMode ? (awaitingRoman ? '…' : entry.textRoman) : undefined;
+              // Each line shows at once, as it was spoken: Urdu in Urdu script, English in English.
+              // The translation under it appears when the captions agent has written it.
               if (entry.speaker === 'decision') {
                 return (
                   <div
@@ -243,7 +274,13 @@ export function ActiveCallScreen() {
                       {entry.speakerLabel}
                     </span>
                     <div className="rounded-lg rounded-tr-sm bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-secondary/20 dark:border-dark-secondary/20 p-gutter-md">
-                      <p className="font-body text-body-md text-pretty">{romanText ? (entry.speaker === 'ai' && !awaitingRoman ? `"${romanText}"` : romanText) : entry.textEn}</p>
+                      {/[\u0600-\u06FF]/.test(entry.textEn) ? (
+                        <p className="font-urdu text-body-lg text-pretty text-right" dir="rtl" lang="ur">
+                          {entry.textEn}
+                        </p>
+                      ) : (
+                        <p className="font-body text-body-md text-pretty">{entry.textEn}</p>
+                      )}
                     </div>
                   </div>
                 );
@@ -251,7 +288,7 @@ export function ActiveCallScreen() {
 
               // Caller turn with bilingual caption (Urdu primary when lang === 'ur')
               // A line leads in the language it was spoken in; otherwise Urdu leads when the app is in Urdu.
-              if (!romanText && (entry.spokenLang === 'ur' || (lang === 'ur' && entry.spokenLang !== 'en')) && entry.textUr) {
+              if ((entry.spokenLang === 'ur' || (lang === 'ur' && entry.spokenLang !== 'en')) && ready(entry.textUr)) {
                 return (
                   <div key={entry.id} className="flex flex-col gap-gutter-xs max-w-[88%]">
                     <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -265,13 +302,15 @@ export function ActiveCallScreen() {
                       >
                         {entry.textUr}
                       </p>
-                      <p
-                        dir="ltr"
-                        lang="en"
-                        className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-left"
-                      >
-                        {entry.textEn}
-                      </p>
+                      {ready(entry.textEn) && (
+                        <p
+                          dir="ltr"
+                          lang="en"
+                          className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-left"
+                        >
+                          {entry.textEn}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );
@@ -284,9 +323,9 @@ export function ActiveCallScreen() {
                   </span>
                   <div className="rounded-lg rounded-tl-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
                     <p className="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
-                      {romanText ?? entry.textEn}
+                      {entry.textEn}
                     </p>
-                    {!romanText && entry.textUr && (
+                    {ready(entry.textUr) && (
                       <p
                         className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-right font-urdu"
                         dir="rtl"
@@ -300,18 +339,6 @@ export function ActiveCallScreen() {
               );
             })}
 
-            {/* Mobile inline Dynamic AI Card (on desktop shown in right column too, hidden on md+ here to avoid duplication) */}
-            {activeCall.activeCard && (
-              <div className="md:hidden">
-                <DynamicInteractionCard
-                  key={`${activeCall.activeCard.id}-${lang}`}
-                  card={activeCall.activeCard}
-                  disabled={aiLoading}
-                  onResolve={(summary, spoken, answer) => void resolveInteractionCard(summary, spoken, answer)}
-                />
-              </div>
-            )}
-
             {aiLoading && (
               <div className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
                 <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary animate-spin" aria-hidden="true">
@@ -324,12 +351,25 @@ export function ActiveCallScreen() {
             )}
 
             <div ref={transcriptEndRef} />
+            {newBelow && (
+              <button
+                type="button"
+                onClick={() => scrollToLatest(true)}
+                className="sticky bottom-2 self-center inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md shadow-md"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  arrow_downward
+                </span>
+                {lang === 'ur' ? 'نئے کیپشن' : 'New captions'}
+              </button>
+            )}
           </main>
 
           {/* Right Column on Desktop + Footer Controls on Mobile */}
-          <aside className="md:col-span-5 flex flex-col justify-between gap-gutter-md">
+          {/* On a wide screen the card and the controls stay in view while the transcript scrolls */}
+          <aside className="md:col-span-5 flex flex-col justify-between gap-gutter-md shrink-0 md:sticky md:top-6 md:self-start md:max-h-[calc(100vh-3rem)] md:overflow-y-auto tall:md:static tall:md:self-stretch tall:md:max-h-none tall:md:min-h-0">
             {activeCall.activeCard && (
-              <div className="hidden md:block">
+              <div className="px-page-margin md:px-0 pt-gutter-sm md:pt-0 max-h-[45dvh] md:max-h-none overflow-y-auto">
                 <DynamicInteractionCard
                   key={`${activeCall.activeCard.id}-${lang}`}
                   card={activeCall.activeCard}
@@ -341,8 +381,8 @@ export function ActiveCallScreen() {
 
             {/* Bottom Live Call Controls: Quick replies, Typed input, Takeover, End Call */}
             <footer className="px-page-margin md:px-gutter-lg pt-gutter-md md:pb-gutter-lg border-t md:border md:rounded-lg border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-gutter-md">
-              {/* Quick response chips */}
-              <div className="flex gap-gutter-sm overflow-x-auto pb-1">
+              {/* Quick response chips (hidden while a card waits for a decision, to give the card room) */}
+              <div className={`${activeCall.activeCard ? 'hidden' : 'flex'} gap-gutter-sm overflow-x-auto pb-1`}>
                 {quickReplies.map((chip) => (
                   <button
                     key={chip}

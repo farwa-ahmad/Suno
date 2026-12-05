@@ -34,7 +34,8 @@ SCHEMA = {
 SYSTEM = """You check phone calls that an AI assistant made for a deaf person in Pakistan.
 Read the transcript (caller = the other person, agent = the AI assistant, user = messages the deaf person typed).
 Rely ONLY on what the other person actually said. If the agent claimed something the other person never confirmed, put it in issues.
-The deaf person chose what the agent may disclose. If the agent said anything they did not allow, put it in issues.
+The deaf person chose what the agent may disclose about them (listed below). If the agent said anything they did not allow, put it in issues.
+Saying what the call is about (the task, service, doctor, appointment or order the user asked for) is always allowed: never list it as a disclosure.
 Write summaries a deaf reader understands at a glance: short sentences, concrete times and names."""
 
 # Words that would reveal the user's hearing (Roman Urdu, English, Urdu script, Devanagari).
@@ -43,6 +44,24 @@ HEARING_WORDS = re.compile(
     r"sunne mein mushkil|sunnay mein mushkil|sunai nahi)\b|بہر|سماعت|سن نہیں|سننے میں|बहर|सुन नहीं",
     re.IGNORECASE,
 )
+
+
+# What each privacy switch means, so the verifier doesn't mistake "reason" for the reason for the call.
+PRIVACY_MEANING = {
+    "name": "the user's name",
+    "hearing": "that the user is deaf or hard of hearing",
+    "reason": "that the user's hearing is the reason an assistant is calling",
+    "authorized": "that the assistant is allowed to act for the user",
+    "personal": "the personal details the user selected (address, age, CNIC and so on)",
+}
+
+
+def disclosure_rules(privacy: dict | None) -> tuple[str, str]:
+    """What the agent may and may not say about the user, in plain words."""
+    flags = {k: bool(v) for k, v in (privacy or {}).items() if k in PRIVACY_MEANING}
+    allowed = "; ".join(PRIVACY_MEANING[k] for k, v in flags.items() if v) or "nothing about the user"
+    refused = "; ".join(PRIVACY_MEANING[k] for k, v in flags.items() if not v) or "no limits"
+    return allowed, refused
 
 
 def _transcript_text(transcript: list[dict]) -> str:
@@ -109,11 +128,12 @@ async def verify(
     settings = get_settings()
     checks = {"approved": approved, "privacy": privacy, "transcript": transcript}
     if settings.gemini_ready and not settings.simulate_calls and transcript:
-        allowed = ", ".join(k for k, v in (privacy or {}).items() if v) or "nothing"
+        allowed, refused = disclosure_rules(privacy)
         prompt = (
             f"Call type: {mode}\n"
             f"What the deaf user asked for: {request}\n"
-            f"What the agent was allowed to disclose about the user: {allowed}\n"
+            f"The agent MAY say: {allowed}\n"
+            f"The agent may NOT say: {refused}\n"
             f"Slots the user approved during the call: {approved or 'none'}\n"
             f"What the agent claims happened: {outcome}\n\n"
             f"Transcript:\n{_transcript_text(transcript)}"

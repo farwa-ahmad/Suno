@@ -514,7 +514,7 @@ async def start_call(body: StartCall, request: Request, uid: str = Depends(curre
             CallRequest(
                 mode="booking", business_name=name, service=parsed.get("service"), date=parsed.get("date"),
                 earliest=parsed.get("earliest"), latest=parsed.get("latest"), max_price=budget,
-                auto_accept=budget is not None, notes=task[:400], **common,
+                auto_accept=False, notes=task[:400], **common,  # the user confirms every booking with a card
             ),
             request, uid,
         )
@@ -842,7 +842,37 @@ async def pickup(call_id: str, body: PickupRequest, uid: str = Depends(current_u
     if session.pickup is not None and not session.pickup.done():
         session.pickup.set_result(body.mode)
         return {"ok": True, "answered": True}
-    return {"ok": True, "answered": False}  # the ring had already ended
+    if session.mode != "incoming" or session.outcome:
+        return {"ok": True, "answered": False}  # the ring had already ended
+    # Picked up late: the ring window had ended and Suno answered. The user joins the call now
+    # instead of being ignored: they lead ("assisted"), or Suno stops only taking a message and
+    # asks them with cards ("ai").
+    name = session.profile.get("name") or "The user"
+    if body.mode == "assisted":
+        if not session.taken_over:
+            session.taken_over = True
+            await emit(session, "takeover", on=True)
+            await agent_note(session, "App", f"{name} picked up late and took over the call.")
+            await _tell_agent(session, f"[APP] {name} took over the call.")
+    elif session.request.get("unanswered"):
+        session.request["unanswered"] = False
+        await agent_note(session, "App", f"{name} picked up late: Suno now handles the call and asks {name} before deciding.")
+        await _tell_agent(
+            session,
+            f"[APP] {name} is now following this call in the app. Stop only taking a message: handle what they want, "
+            f"and before deciding or agreeing to anything, ask {name} with ask_user.",
+        )
+    return {"ok": True, "answered": True, "late": True}
+
+
+async def _tell_agent(session: CallSession, note: str) -> None:
+    """A line for the live voice agent (nothing to do if it hasn't connected yet: its prompt reads the request)."""
+    if session.live is None:
+        return
+    try:
+        await send_text(session.live, note)
+    except Exception:  # noqa: BLE001
+        log.warning("couldn't pass a note to the agent", exc_info=True)
 
 
 @app.post("/twilio/status")

@@ -58,3 +58,24 @@ def test_take_a_message_prompt():
     assert "ONLY taking a message" in caller._message_only(session, "Farwa")
     session.request = {}
     assert caller._message_only(session, "Farwa") == ""
+
+
+def test_a_late_pick_up_joins_the_call_instead_of_being_ignored(monkeypatch, client):
+    """The ring window ended and Suno was only taking a message; the user then taps Let AI handle it."""
+    session, twiml = _run(monkeypatch, unanswered="message")
+    assert session.request.get("unanswered") is True
+    r = client.post(f"/api/calls/{session.id}/pickup", json={"mode": "ai"}, headers={"Authorization": "Bearer dev-ringtester1"})
+    assert r.json()["late"] is True and session.request.get("unanswered") is False
+
+
+def test_a_late_answer_with_suno_hands_the_call_to_the_user(monkeypatch, client):
+    session, twiml = _run(monkeypatch, unanswered="message")
+    client.post(f"/api/calls/{session.id}/pickup", json={"mode": "assisted"}, headers={"Authorization": "Bearer dev-ringtester1"})
+    assert session.taken_over is True and any(e["type"] == "takeover" and e["on"] for e in session.events)
+
+
+def test_incoming_calls_ask_before_deciding(monkeypatch):
+    from app.agents import caller
+
+    session, _ = _run(monkeypatch, choose="ai")
+    assert "call ask_user with a card that fits" in caller.build_system_prompt(session)

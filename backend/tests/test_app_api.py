@@ -59,7 +59,8 @@ def test_app_picks_assisted_booking_or_task_mode(client):
 def test_booking_from_the_app_uses_the_approval_limit(client):
     call_id = start(client, task="Book a dentist appointment tomorrow after 5 pm", approval_above=2000).json()["id"]
     call = client.get(f"/api/calls/{call_id}", headers=ALICE).json()
-    assert call["request"]["max_price"] == 2000 and call["request"]["auto_accept"] is True
+    assert call["request"]["max_price"] == 2000
+    assert call["request"]["auto_accept"] is False  # the user confirms every booking with a card
 
 
 def test_demo_contacts_never_get_real_calls(client):
@@ -76,6 +77,10 @@ def test_real_calls_need_the_access_key_when_one_is_set(client):
 
 def test_agent_designs_a_form_card_and_the_user_fills_it(client):
     call_id = start(client, task="Book a dentist appointment tomorrow after 5 pm", approval_above=2000).json()["id"]
+    # The user confirms every booking first (a confirm card), then the clinic asks something only they know.
+    call = wait_for(client, call_id, lambda c: any(e["type"] == "question" and e.get("kind") == "approval" for e in c["events"]))
+    approval = next(e for e in call["events"] if e["type"] == "question" and e.get("kind") == "approval")
+    client.post(f"/api/calls/{call_id}/answer", json={"question_id": approval["question_id"], "answer": "Yes"}, headers=ALICE)
     call = wait_for(client, call_id, lambda c: any(e["type"] == "question" and (e.get("card") or {}).get("type") == "form" for e in c["events"]))
     question = next(e for e in call["events"] if e["type"] == "question" and e["card"]["type"] == "form")
     assert question["card"]["fields"][0] == {"id": "f0", "label": "Age", "type": "number", "placeholder": "Enter your age"}

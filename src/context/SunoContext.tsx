@@ -1010,44 +1010,79 @@ export function SunoProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => () => stopRinging(), []);
 
   // This account's app-wide events: real incoming calls to the Twilio number ring here.
+  // The stream's address carries a sign-in token that expires after an hour, and the server closes
+  // streams on every deploy and timeout. EventSource would reconnect with the old, expired token
+  // and give up for good, so every reconnect builds a fresh address (fresh token) instead.
   useEffect(() => {
     if (!serverReady) return;
     let source: EventSource | null = null;
     let stopped = false;
-    (async () => {
-      source = new EventSource(await streamUrl('/api/events'));
-      if (stopped) {
-        source.close();
+    let retry: number | undefined;
+    let delay = 1000;
+    const onEvent = (message: MessageEvent) => {
+      let ev: CallEvent;
+      try {
+        ev = JSON.parse(message.data) as CallEvent;
+      } catch {
         return;
       }
-      source.onmessage = (message) => {
-        let ev: CallEvent;
-        try {
-          ev = JSON.parse(message.data) as CallEvent;
-        } catch {
-          return;
+      const callId = String(ev.call_id ?? '');
+      if (ev.type === 'call_started' && ev.mode === 'incoming') {
+        if (activeCallRef.current?.backendId === callId || finishedCallsRef.current.has(callId)) return;
+        presentIncomingCall(callId, String(ev.from ?? ''), String(ev.contact_name || ''), true);
+      }
+      if (ev.type === 'call_status' && ev.status === 'connected' && pendingIncomingRef.current?.callId === callId) {
+        stopRinging(); // the ring ended without a choice: Suno took a message, or the AI answered
+      }
+      if (ev.type === 'call_status' && TERMINAL_STATUSES.has(String(ev.status))) {
+        if (pendingIncomingRef.current?.callId === callId) {
+          // The caller hung up before the user opened the call; it's in history now.
+          pendingIncomingRef.current = null;
+          setIncomingCall((prev) => ({ ...prev, active: false }));
+          if (screenRef.current === 'incoming') setScreen('home');
         }
-        const callId = String(ev.call_id ?? '');
-        if (ev.type === 'call_started' && ev.mode === 'incoming') {
-          if (activeCallRef.current?.backendId === callId || finishedCallsRef.current.has(callId)) return;
-          presentIncomingCall(callId, String(ev.from ?? ''), String(ev.contact_name || ''), true);
-        }
-        if (ev.type === 'call_status' && ev.status === 'connected' && pendingIncomingRef.current?.callId === callId) {
-          stopRinging(); // the ring ended without a choice: Suno took a message, or the AI answered
-        }
-        if (ev.type === 'call_status' && TERMINAL_STATUSES.has(String(ev.status))) {
-          if (pendingIncomingRef.current?.callId === callId) {
-            // The caller hung up before the user opened the call; it's in history now.
-            pendingIncomingRef.current = null;
-            setIncomingCall((prev) => ({ ...prev, active: false }));
-            if (screenRef.current === 'incoming') setScreen('home');
-          }
-          window.setTimeout(() => void refreshRecords(), 4000);
-        }
+        window.setTimeout(() => void refreshRecords(), 4000);
+      }
+    };
+    const schedule = () => {
+      if (stopped) return;
+      window.clearTimeout(retry);
+      retry = window.setTimeout(() => void connect(), delay);
+      delay = Math.min(delay * 2, 30_000);
+    };
+    const connect = async () => {
+      window.clearTimeout(retry);
+      source?.close();
+      source = null;
+      let url: string;
+      try {
+        url = await streamUrl('/api/events');
+      } catch {
+        schedule();
+        return;
+      }
+      if (stopped) return;
+      const stream = new EventSource(url);
+      source = stream;
+      stream.onopen = () => {
+        delay = 1000;
       };
-    })().catch(() => undefined);
+      stream.onmessage = onEvent;
+      stream.onerror = () => {
+        stream.close();
+        if (source === stream) schedule();
+      };
+    };
+    // A phone that slept or a tab in the background may have lost the stream: reconnect when it's back.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && (!source || source.readyState === EventSource.CLOSED)) void connect();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    void connect();
     return () => {
       stopped = true;
+      window.clearTimeout(retry);
+      document.removeEventListener('visibilitychange', onVisible);
       source?.close();
     };
   }, [presentIncomingCall, refreshRecords, serverReady]);
