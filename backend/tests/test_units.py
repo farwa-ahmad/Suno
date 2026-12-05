@@ -227,3 +227,12 @@ def test_verifier_accepts_a_slot_the_user_approved():
     assert _cross_check("booking", REQUEST, result)["verified"] is False  # another day, nobody approved it
     approved = [{"date": "2026-12-07", "time": "17:00"}]
     assert _cross_check("booking", REQUEST, result, approved=approved)["verified"] is True
+
+
+def test_verifier_spells_out_what_each_privacy_switch_means():
+    from app.agents.verifier import disclosure_rules
+
+    allowed, refused = disclosure_rules({"name": True, "hearing": False, "reason": False, "authorized": True, "personal": False})
+    assert "the user's name" in allowed and "allowed to act" in allowed
+    assert "deaf or hard of hearing" in refused and "reason an assistant is calling" in refused
+    assert "reason for" not in refused  # never the reason for the call itself
