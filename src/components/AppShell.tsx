@@ -9,7 +9,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, showNav = true, showMobileHeader = true }: AppShellProps) {
-  const { screen, navigate, t, userName, lang, setLang, theme, setTheme, incomingCall, triggerIncomingCall } =
+  const { screen, navigate, t, userName, lang, setLang, theme, setTheme } =
     useSuno();
 
   const firstName = userName.split(' ')[0] || 'Bilal';
@@ -97,22 +97,6 @@ export function AppShell({ children, showNav = true, showMobileHeader = true }: 
 
             {/* Bottom Utilities */}
             <div className="flex flex-col gap-3 pt-6 border-t border-light-outline-variant dark:border-dark-outline-variant">
-              {!incomingCall.active && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerIncomingCall();
-                    navigate('incoming');
-                  }}
-                  className="min-h-[44px] px-3.5 rounded-full bg-warning-container dark:bg-dark-tertiary-container text-on-warning-container dark:text-dark-on-tertiary-container border border-warning/30 dark:border-dark-tertiary/40 font-label text-label-md flex items-center justify-center gap-2 hover:opacity-90 whitespace-nowrap"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    ring_volume
-                  </span>
-                  <span>{t.simulateIncomingCall}</span>
-                </button>
-              )}
-
               <div className="flex items-center justify-between gap-2">
                 <div
                   className="inline-flex rounded-full bg-light-surface-container dark:bg-dark-surface-container p-1 border border-light-outline-variant dark:border-dark-outline-variant"

@@ -57,7 +57,6 @@ export interface Translations {
   settingsDeleteBtn: string;
   settingsConfirmDeleteBtn: string;
   settingsCancelBtn: string;
-  simulateIncomingCall: string;
   alertsReadyTitle: string;
   alertsReadySub: string;
   testAlertBtn: string;
@@ -213,7 +212,6 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     settingsDeleteBtn: 'Delete all my data',
     settingsConfirmDeleteBtn: 'Confirm permanent erase',
     settingsCancelBtn: 'Cancel',
-    simulateIncomingCall: 'Simulate incoming call',
     alertsReadyTitle: 'Visual & haptic alerts ready',
     alertsReadySub: 'Incoming calls flash & vibrate automatically',
     testAlertBtn: 'Test alert',
@@ -372,7 +370,6 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     settingsDeleteBtn: 'میرا تمام ڈیٹا حذف کریں',
     settingsConfirmDeleteBtn: 'مستقل طور پر مٹانے کی تصدیق کریں',
     settingsCancelBtn: 'منسوخ کریں',
-    simulateIncomingCall: 'آنے والی کال کا تجربہ کریں',
     alertsReadyTitle: 'بصری اور وائبریشن الرٹس تیار ہیں',
     alertsReadySub: 'آنے والی کالز پر خودکار فلیش اور وائبریشن',
     testAlertBtn: 'الرٹ آزمائیں',
