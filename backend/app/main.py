@@ -514,7 +514,7 @@ async def start_call(body: StartCall, request: Request, uid: str = Depends(curre
             CallRequest(
                 mode="booking", business_name=name, service=parsed.get("service"), date=parsed.get("date"),
                 earliest=parsed.get("earliest"), latest=parsed.get("latest"), max_price=budget,
-                auto_accept=budget is not None, notes=task[:400], **common,
+                auto_accept=False, notes=task[:400], **common,  # the user confirms every booking with a card
             ),
             request, uid,
         )

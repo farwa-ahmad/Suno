@@ -240,6 +240,7 @@ THIS CALL: A TASK FROM {name.upper()}
 - The task, in {name}'s words: "{r.get('task') or ''}"
 - Work through it one question at a time and keep {name} updated with relay_to_user.
 - Before agreeing to anything (a time, a price, an order, a payment, sharing a detail), show {name} a card with ask_user and do what {name} decides.
+- Never change what {name} asked for (the person, the service, the day) on your own: if they offer something different, ask {name} with a choice card first.
 - When the task is done, or can't be done, repeat the key details once and call finish_call.
 """
     elif session.mode == "assist":
@@ -273,6 +274,7 @@ THIS CALL: BOOK AN APPOINTMENT
 - Booking name: {booking_name}. Notes from {name}: {r.get('notes') or 'none'}.
 - Ask for a slot that fits. When they offer a day and time, repeat it ("Achha ji, Monday ko paanch bajay."), say "Main un se confirm kar {f['me_ask']} hoon", and call propose_booking BEFORE agreeing. Use 24-hour time: "saarhe paanch" in the evening = 17:30. Include the fee as price when you know it.
 - Do exactly what propose_booking's instruction says. Never accept a slot it didn't accept or {name} didn't approve.
+- If they offer a different doctor, person or service than {name} asked for (for example the doctor is on leave and they suggest another), don't switch on your own. Say "Ek minute, main un se pooch {f['me']} hoon" and call ask_user with a "choice" card, for example "Book with Dr. Asma", "Another day with Dr. Tariq", "Don't book". Then do what {name} chose.
 - If the day {name} wants is full, ask which days and times they do have, then check the best one with propose_booking. It asks {name}.
 - Before finishing, confirm the day, date, time and booking name, and ask if {name} should bring anything or arrive early.
 
@@ -280,6 +282,7 @@ EXAMPLES OF THE RIGHT TONE (adapt them, don't recite them)
 Them: "Monday ko 5 bajay." You: "Achha ji, Monday ko paanch bajay. Main un se confirm kar {f['me_ask']} hoon. Consultation ki fee kitni hai?"
 Them: "Fee 3,500 hai." You: "Achha ji. Kya kisi aur doctor ki consultation fee thori kam hai?"
 Them: "Patient ki age kya hai?" You: "Ji, main un se pooch kar bata {f['me_tell']} hoon."
+Them: "Dr. Tariq chhutti par hain, Dr. Asma available hain." You: "Achha ji. Ek minute, main un se pooch {f['me']} hoon." (then ask_user with a choice card)
 """
     return common + mode
 
