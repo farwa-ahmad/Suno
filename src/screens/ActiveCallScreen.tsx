@@ -326,7 +326,8 @@ export function ActiveCallScreen() {
           </main>
 
           {/* Right Column on Desktop + Footer Controls on Mobile */}
-          <aside className="md:col-span-5 flex flex-col justify-between gap-gutter-md">
+          {/* On a wide screen the card and the controls stay in view while the transcript scrolls */}
+          <aside className="md:col-span-5 flex flex-col justify-between gap-gutter-md md:sticky md:top-6 md:self-start md:max-h-[calc(100vh-3rem)] md:overflow-y-auto">
             {activeCall.activeCard && (
               <div className="hidden md:block">
                 <DynamicInteractionCard
